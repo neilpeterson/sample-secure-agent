@@ -1,7 +1,7 @@
 # Creates or updates everything in Azure. It is safe to run again at any time.
 #
 #   make deploy
-#   make check    only checks that the deployment should work
+#   make check    only checks that the deployment should work, and installs the Python packages
 
 param([switch]$CheckOnly)
 
@@ -11,6 +11,18 @@ $location = $settings.AZURE_LOCATION
 $group = $settings.AZURE_RESOURCE_GROUP
 
 # ------------------------------------------------------------------ Checks
+
+Write-Step 'Checking Python'
+$foundPython = Find-Python
+Write-Host "Using $foundPython."
+
+Write-Step 'Installing the Python packages in .venv'
+if (-not (Test-PythonVersion $Python)) {
+    # There is no .venv yet, or an older Python made it.
+    & $foundPython -m venv --clear "$RepoRoot/.venv"
+    if ($LASTEXITCODE -ne 0) { throw 'Python could not create the .venv folder.' }
+}
+Invoke-Python -m pip install --quiet --requirement "$RepoRoot/requirements.txt"
 
 Write-Step 'Checking your sign-in'
 $account = Invoke-Az account show
@@ -84,10 +96,6 @@ foreach ($output in $deployment.properties.outputs.PSObject.Properties) {
     Save-Setting $output.Name.ToUpper() $output.Value.value
 }
 $settings = Read-Settings
-
-Write-Step 'Installing the Python packages in .venv'
-if (-not (Test-Path $Python)) { python3 -m venv "$RepoRoot/.venv" }
-Invoke-Python -m pip install --quiet --requirement "$RepoRoot/requirements.txt"
 
 Write-Step 'Giving you access to the restricted guides'
 Invoke-Python "$RepoRoot/src/client/switch.py" security --no-wait

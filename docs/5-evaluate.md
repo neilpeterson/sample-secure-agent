@@ -8,7 +8,7 @@ This stage was built before stages 2 to 4, so it measures what the agent does to
 
 You need a deployed agent, and to be signed in with `az login`. The commands are for the macOS Terminal. Run them from the top folder of the project.
 
-Scoring needs one more role for you, Foundry User on the Foundry account. It is in `infra/main.bicep`. If you deployed before this stage existed, run steps 1 and 4 of [Deploy, step by step](0-deploy-step-by-step.md) again, or `make deploy`.
+Scoring needs one more role for you, Foundry User on the Foundry account. It is in `infra/main.bicep`. If you deployed before this stage existed, run steps 1 and 5 of [Deploy, step by step](0-deploy-step-by-step.md) again, or `make deploy`.
 
 ## The short way
 

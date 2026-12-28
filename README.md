@@ -26,7 +26,7 @@ Stages 4 and 5 came early, so that every later stage can be followed and measure
 
 ## Start here
 
-You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer.
+You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. The Python that comes with macOS is too old, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/). You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer.
 
 ```
 az login
@@ -60,7 +60,7 @@ The search service costs money for as long as it exists, even when nobody uses i
 | --- | --- |
 | `make` | Lists every command. |
 | `make settings` | Creates your `.env` file. |
-| `make check` | Checks that Azure will accept the deployment. |
+| `make check` | Installs the Python packages, and checks that Azure will accept the deployment. |
 | `make deploy` | Creates or updates everything. Run it again after you change the agent. |
 | `make chat` | Chats with the agent. |
 | `make play-engineer` | Takes away your access to the restricted guides, so that you see what an engineer sees. |

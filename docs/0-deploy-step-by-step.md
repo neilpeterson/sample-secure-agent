@@ -9,7 +9,8 @@ You can use it in two ways: read it and then run `make deploy`, or run the comma
 You need:
 
 - An Azure subscription where you are Owner
-- The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later
+- The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos)
+- Python 3.11 or later. The one that comes with macOS is older, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/)
 - [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), but only for the `make` commands
 
 You don't need Docker, because Azure builds the container.
@@ -37,7 +38,18 @@ Load the settings into this window.
 set -a; source .env; set +a
 ```
 
-## 2. Check the models and quota
+## 2. Install the Python packages
+
+The scripts, the client and the tests share one Python environment, in `.venv`. Use the name of the Python that you have, 3.11 or later. Plain `python3` is often the older one that comes with macOS.
+
+```
+python3.13 -m venv --clear .venv
+.venv/bin/python -m pip install --quiet --requirement requirements.txt
+```
+
+This comes first because it is the step most likely to depend on your own machine. If your company has its own package feed, a package may be missing there. The error names it.
+
+## 3. Check the models and quota
 
 The agent uses a chat model to answer and an embedding model to search. Both must be offered in your region. The list should show the versions that are in `.env`.
 
@@ -51,7 +63,7 @@ Your subscription also needs free quota for them. `limit` minus `used` should be
 az cognitiveservices usage list --location "$AZURE_LOCATION" --query "[?contains(name.value, '$CHAT_MODEL') || contains(name.value, '$EMBEDDING_MODEL')].{quota:name.value, used:currentValue, limit:limit}" --output table
 ```
 
-## 3. Create the resource group
+## 4. Create the resource group
 
 Everything goes in one resource group. The tag tells `make destroy` that this project made the group.
 
@@ -59,7 +71,7 @@ Everything goes in one resource group. The tag tells `make destroy` that this pr
 az group create --name "$AZURE_RESOURCE_GROUP" --location "$AZURE_LOCATION" --tags project=sample-secure-agent --output none
 ```
 
-## 4. Create the Azure resources
+## 5. Create the Azure resources
 
 `infra/main.bicep` describes everything: the Foundry account, project and models, search, storage, the container registry, tracing, and who may use what. Put its settings in one place first.
 
@@ -88,7 +100,7 @@ Deploy. This takes about 10 minutes, and the search service costs money from her
 az deployment group create --name main --resource-group "$AZURE_RESOURCE_GROUP" --template-file infra/main.bicep --parameters "${PARAMETERS[@]}" --output none
 ```
 
-## 5. Save the addresses
+## 6. Save the addresses
 
 The scripts and the client need the addresses of what you just created. This adds them to `.env`, and loads them.
 
@@ -96,15 +108,6 @@ The scripts and the client need the addresses of what you just created. This add
 echo "AZURE_TENANT_ID=$(az account show --query tenantId --output tsv)" >> .env
 az deployment group show --name main --resource-group "$AZURE_RESOURCE_GROUP" --query properties.outputs --output json | python3 -c 'import json, sys; [print(name.upper(), output["value"], sep="=") for name, output in json.load(sys.stdin).items()]' >> .env
 set -a; source .env; set +a
-```
-
-## 6. Install the Python packages
-
-The scripts, the client and the tests share one Python environment, in `.venv`.
-
-```
-python3 -m venv .venv
-.venv/bin/python -m pip install --quiet --requirement requirements.txt
 ```
 
 ## 7. Give yourself access to the restricted guides

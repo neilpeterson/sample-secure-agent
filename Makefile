@@ -14,7 +14,7 @@ settings: ## Create your .env file, if you don't have one
 	@if [ -f .env ]; then echo "You already have a .env file."; \
 	else cp .env.example .env && echo "Created .env. Open it to change a setting, such as the region."; fi
 
-check: ## Check that Azure will accept the deployment
+check: ## Install the Python packages, and check that Azure will accept the deployment
 	@pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly
 
 deploy: ## Create or update everything in Azure
