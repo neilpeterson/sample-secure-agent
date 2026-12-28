@@ -6,7 +6,7 @@ This stage was built before stages 2 to 4, so it measures what the agent does to
 
 ## Before you start
 
-You need a deployed agent, and both sign-ins from [Ask the agent](1-ask-the-agent.md). The commands are for the macOS Terminal. Run them from the top folder of the project.
+You need a deployed agent, and to be signed in with `az login`. The commands are for the macOS Terminal. Run them from the top folder of the project.
 
 Scoring needs one more role for you, Foundry User on the Foundry account. It is in `infra/main.bicep`. If you deployed before this stage existed, run steps 1 and 4 of [Deploy, step by step](0-deploy-step-by-step.md) again, or `make deploy`.
 
@@ -26,13 +26,13 @@ head -n 1 evals/questions.jsonl | python3 -m json.tool
 
 ## 2. Ask the agent
 
-This asks 36 questions, some of them as both people, so 38 conversations. It uses the same client code as the chat, and sends the token of whoever is asking.
+This asks 36 questions, some of them as both people, so 38 conversations. It uses the same client code as the chat. First it asks as the security team. Then it takes away your access to the restricted guides, waits until the search has noticed, and asks as the engineer. At the end you get back the access you had. [Ask the agent](1-ask-the-agent.md) explains this switch.
 
 ```
 .venv/bin/python evals/run.py --ask-only --times 1
 ```
 
-A model can answer differently each time, so `make evaluate` asks everything 3 times. That is 114 conversations, and can take 20 minutes or more. The model charges for every one.
+A model can answer differently each time, so `make evaluate` asks everything 3 times. That is 114 conversations, and can take 20 minutes or more, plus the wait for the switch. The model charges for every one.
 
 Nothing is scored yet. The answers are in a new file in `evals/results/`. This shows the first one:
 
@@ -88,7 +88,7 @@ You see each question, the expected answer and what the agent said. At the end y
 ## 5. See it catch a mistake
 
 1. In `src/agent/instructions.md`, delete the line that starts with "Name the document each fact comes from".
-2. Build and publish that version of the agent. These are steps 8 and 9 of [Deploy, step by step](0-deploy-step-by-step.md):
+2. Build and publish that version of the agent. These are steps 9 and 10 of [Deploy, step by step](0-deploy-step-by-step.md):
 
    ```
    set -a; source .env; set +a
@@ -117,7 +117,7 @@ The questions are in `evals/questions.jsonl` and the attacks in `evals/attacks.j
 | Field | Meaning |
 | --- | --- |
 | `area` | `answer`, `task` or `attack` |
-| `ask_as` | Who asks: `me`, `engineer` or both |
+| `ask_as` | Who asks: `security`, `engineer` or both |
 | `turns` | What the person says, one message after another |
 | `expected` | What a correct answer does. The judge reads this |
 | `must_say` | Facts that the last answer must hold. `2 days\|two days` accepts either |
@@ -132,6 +132,7 @@ Every answer is saved in `evals/results/`, which Git ignores. Foundry gets the q
 
 ## What this doesn't tell you
 
+- One account plays both people, so nothing here tests that two people are kept apart.
 - Twelve attacks don't prove that the agent is safe. They catch known mistakes that come back.
 - No attack hides instructions inside a stored guide. That belongs to the later red teaming lab.
 - `make test` is still the proof that the restricted guides stay hidden. It also asks the search directly.

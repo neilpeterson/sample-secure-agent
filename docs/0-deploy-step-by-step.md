@@ -9,7 +9,6 @@ You can use it in two ways: read it and then run `make deploy`, or run the comma
 You need:
 
 - An Azure subscription where you are Owner
-- A second user in the same tenant, to play the engineer
 - The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later
 - [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), but only for the `make` commands
 
@@ -26,18 +25,16 @@ az account show --query "{user:user.name, tenant:tenantDefaultDomain, tenantId:t
 
 To use another tenant, run `az login --tenant` with its domain name or ID.
 
-Create your settings file. Then open `.env` and set `ENGINEER_UPN` to the sign-in name of your second user.
+Create your settings file, `.env`. The values in it work as they are. Open it if you want another region or name.
 
 ```
 make settings
 ```
 
-Load the settings into this window, and look up the engineer. Azure finds out by itself who you are.
+Load the settings into this window.
 
 ```
 set -a; source .env; set +a
-ENGINEER_ID=${ENGINEER_ID:-$(az ad user show --id "$ENGINEER_UPN" --query id --output tsv)}
-echo "Engineer: $ENGINEER_ID"
 ```
 
 ## 2. Check the models and quota
@@ -69,7 +66,6 @@ az group create --name "$AZURE_RESOURCE_GROUP" --location "$AZURE_LOCATION" --ta
 ```
 PARAMETERS=(
   "location=$AZURE_LOCATION"
-  "engineerId=$ENGINEER_ID"
   "chatModel=$CHAT_MODEL"
   "chatModelVersion=$CHAT_MODEL_VERSION"
   "chatModelCapacity=$CHAT_MODEL_CAPACITY"
@@ -111,7 +107,17 @@ python3 -m venv .venv
 .venv/bin/python -m pip install --quiet --requirement requirements.txt
 ```
 
-## 7. Load the guides into Foundry IQ
+## 7. Give yourself access to the restricted guides
+
+You can read and upload the shared guides already. The restricted ones need a role of their own, on their own storage container. This role is what makes you part of the security team, and the next guide takes it away again to show the difference.
+
+```
+az role assignment create --role "Storage Blob Data Contributor" --scope "$STORAGE_ID/blobServices/default/containers/restricted" --assignee-object-id "$USER_ID" --assignee-principal-type User --output none
+```
+
+`make deploy` does the same with `src/client/switch.py`.
+
+## 8. Load the guides into Foundry IQ
 
 This uploads the files in `data/` to two storage containers, `shared` and `restricted`. It then creates a knowledge source for each one, and the knowledge base that the agent searches. For `restricted`, search also checks who is asking.
 
@@ -121,7 +127,7 @@ This uploads the files in `data/` to two storage containers, `shared` and `restr
 
 New access can take up to 10 minutes to work, so the script tries again if Azure refuses it at first.
 
-## 8. Build the agent's container
+## 9. Build the agent's container
 
 Azure builds the image from `src/agent` and keeps it in your registry. Each build gets a new tag.
 
@@ -130,7 +136,7 @@ IMAGE="agent:$(date -u +%Y%m%d%H%M%S)"
 az acr build --registry "$REGISTRY" --image "$IMAGE" --platform linux/amd64 src/agent
 ```
 
-## 9. Publish the agent to Foundry
+## 10. Publish the agent to Foundry
 
 This tells Foundry to run your image as a hosted agent, and waits until it is running. Foundry gives the agent its own Entra identity, and the script saves the ID in `.env`.
 
@@ -139,7 +145,7 @@ This tells Foundry to run your image as a hosted agent, and waits until it is ru
 set -a; source .env; set +a
 ```
 
-## 10. Give the agent access
+## 11. Give the agent access
 
 The agent's identity needs two roles: one to search the guides, and one to write traces. This comes last because the identity doesn't exist until the agent is published.
 
@@ -160,20 +166,3 @@ In the [Azure portal](https://portal.azure.com), open your resource group.
 In the [Foundry portal](https://ai.azure.com), open the project `agents`. Your agent is under **Build > Agents**.
 
 Next, [ask the agent something](1-ask-the-agent.md).
-
-## Your organization blocks a lookup
-
-You may see error `AADSTS530084`, "blocked by conditional access token protection policy", even though you deploy to Azure every day. Deploying uses Azure Resource Manager. This error comes from Microsoft Graph, the directory of people, which has stricter rules in some organizations.
-
-The deployment asks Graph for one thing: the ID of the engineer. You have two options:
-
-- **Skip the lookup.** Find the engineer in the [Entra admin center](https://entra.microsoft.com) under **Users**, copy the **Object ID**, and put it in `.env` as `ENGINEER_ID`.
-- **Sign in through your Mac's own sign-in service.** This is Microsoft's supported way to tie the sign-in to your device. It is in preview, needs Azure CLI 2.91 or later, and works only on a Mac that your organization manages through its Company Portal app.
-
-  ```
-  az config set core.enable_broker_on_mac=true
-  az account clear
-  az login
-  ```
-
-The engineer also has to be able to sign in on your Mac, because the chat and the tests do that.

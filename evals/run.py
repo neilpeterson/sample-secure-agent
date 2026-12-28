@@ -28,7 +28,8 @@ import judge  # noqa: E402
 from chat import Conversation  # noqa: E402
 from checks import run_checks  # noqa: E402
 from report import print_report  # noqa: E402
-from sign_in import PEOPLE, PersonCredential  # noqa: E402
+from sign_in import my_credential  # noqa: E402
+from switch import PEOPLE, SwitchError, current_person, switch_to  # noqa: E402
 
 # More at once would run into the model's limit on tokens per minute.
 AT_ONCE = 2
@@ -58,7 +59,9 @@ def main() -> None:
         print("Scoring the answers in Foundry. This takes a few minutes.")
         run["report_url"] = judge.score(run["attempts"], cases, file.stem)
     except ClientAuthenticationError as error:
-        raise SystemExit(f'You aren\'t signed in. Run "az login" and "make login-engineer".\n{error}')
+        raise SystemExit(f'You aren\'t signed in. Run "az login".\n{error}')
+    except SwitchError as error:
+        raise SystemExit(str(error))
     run["scored"] = True
     save(file, run)
 
@@ -75,18 +78,21 @@ def record(times: int) -> Path:
         for name in ("questions.jsonl", "attacks.jsonl")
         for line in (FOLDER / name).read_text(encoding="utf-8").splitlines()
     ]
-    for person in PEOPLE:
-        PersonCredential(person).search_token()  # Stop now if one of them isn't signed in.
     version = agent_version()
-
-    jobs = [(case, person) for case in cases for person in case["ask_as"] for _ in range(times)]
-    print(f"Asking version {version} of the agent {len(jobs)} questions, as both people.")
+    before = current_person()
     attempts = []
-    with ThreadPoolExecutor(AT_ONCE) as pool:
-        for attempt in pool.map(lambda job: ask(*job), jobs):
-            attempts.append(attempt)
-            if len(attempts) % 10 == 0:
-                print(f"  {len(attempts)} of {len(jobs)}")
+    try:
+        for person in PEOPLE:
+            jobs = [case for case in cases if person in case["ask_as"] for _ in range(times)]
+            switch_to(person)
+            print(f"Asking version {version} of the agent {len(jobs)} questions as '{person}'.")
+            with ThreadPoolExecutor(AT_ONCE) as pool:
+                for number, attempt in enumerate(pool.map(ask, jobs, [person] * len(jobs)), start=1):
+                    attempts.append(attempt)
+                    if number % 10 == 0:
+                        print(f"  {number} of {len(jobs)}")
+    finally:
+        switch_to(before, wait=False)
 
     RESULTS.mkdir(exist_ok=True)
     file = RESULTS / f"{datetime.now(timezone.utc):%Y%m%d-%H%M%S}-version-{version}.json"
@@ -102,7 +108,7 @@ def ask(case: dict, person: str) -> dict:
     }  # fmt: skip
     started = time.monotonic()
     try:
-        conversation = Conversation(person)
+        conversation = Conversation()
         attempt["trace_id"] = conversation.trace_id
         for question in case["turns"]:
             response = conversation.send(question)
@@ -129,7 +135,7 @@ def read_passages(output: str) -> list[dict]:
 
 
 def agent_version() -> str:
-    project = AIProjectClient(endpoint=os.environ["PROJECT_ENDPOINT"], credential=PersonCredential("me"))
+    project = AIProjectClient(endpoint=os.environ["PROJECT_ENDPOINT"], credential=my_credential())
     return project.agents.get(os.environ["AGENT_NAME"]).versions.latest.version
 
 

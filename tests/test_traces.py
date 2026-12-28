@@ -42,8 +42,8 @@ def in_trace(trace_id: str) -> str:
 
 @pytest.fixture(scope="module")
 def trace_id() -> str:
-    """Ask one question as the engineer, and wait until its last step has arrived."""
-    conversation = Conversation("engineer")
+    """Ask one question, and wait until its last step has arrived."""
+    conversation = Conversation()
     conversation.send(QUESTION)
     query = f'union AppRequests, AppDependencies | where OperationId == "{conversation.trace_id}" | project Name'
     names = []

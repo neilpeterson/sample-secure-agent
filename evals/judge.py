@@ -14,7 +14,7 @@ import time
 
 from azure.ai.projects import AIProjectClient
 
-from sign_in import PersonCredential
+from sign_in import my_credential
 
 CORRECT_PROMPT = """You check the work of a compliance agent. You get a conversation, the agent's last answer, and a description of what a correct answer does.
 
@@ -31,7 +31,7 @@ def score(attempts: list[dict], cases: dict, run_name: str) -> str:
     if not answered:
         raise SystemExit("The agent answered nothing, so there is nothing to score.")
 
-    project = AIProjectClient(endpoint=os.environ["PROJECT_ENDPOINT"], credential=PersonCredential("me"))
+    project = AIProjectClient(endpoint=os.environ["PROJECT_ENDPOINT"], credential=my_credential())
     client = project.get_openai_client()
     evaluation_id = find_or_create_evaluation(client)
     run = client.evals.runs.create(

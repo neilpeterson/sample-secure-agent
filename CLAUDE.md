@@ -34,6 +34,8 @@ If a change would weaken one of these, stop and ask the owner.
 
 - The repo is public. Never commit secrets, IP addresses, tenant details or real names. Real settings go in `.env`, which Git ignores.
 - Use Entra sign-in everywhere, with no API keys. Key access stays switched off in Bicep.
+- The owner has one account. Never require a second user. Say plainly what one account can't prove.
+- Don't call Microsoft Graph, because the owner's organization blocks it for the Azure CLI. That rules out `az ad`, `--assignee`, and `az role assignment list` without `--fill-principal-name false`.
 - Use made-up data only.
 - Prefer the fewest files and resources that work. Each file has one job and opens with a sentence that says what it is.
 - `make` is the way to run everything. A new command gets a target with a `##` description, a line in the README, and its real work in `scripts/` or `src/`.
@@ -47,7 +49,8 @@ If a change would weaken one of these, stop and ask the owner.
 | `src/agent/identity.py` | Takes the user's token from the `x-client-search-token` header, and refuses requests without one |
 | `src/agent/knowledge.py` | The search tool. It is made for each request, tied to one user |
 | `src/agent/main.py` | Builds an agent for each request and starts the server |
-| `src/client/sign_in.py` | Signs in as you or as the engineer, through separate Azure CLI folders |
+| `src/client/sign_in.py` | Gets tokens from your Azure CLI sign-in |
+| `src/client/switch.py` | Makes you the security team or an engineer, by giving or taking your role on the `restricted` container |
 | `src/client/chat.py` | The chat, and the `Conversation` class that the evaluations and the trace test use too |
 | `evals/run.py` | Asks the questions, saves the answers, and runs the scoring |
 | `evals/checks.py` | The checks that need no model |
@@ -55,12 +58,13 @@ If a change would weaken one of these, stop and ask the owner.
 | `evals/report.py` | Turns checks into scores, and compares versions |
 | `scripts/load_documents.py` | Uploads `data/` and rebuilds the knowledge base from nothing |
 | `scripts/publish_agent.py` | Publishes the container as a hosted agent |
-| `infra/main.bicep` | Every Azure resource and role, except the agent's own two roles, which `deploy.ps1` adds after publishing |
+| `infra/main.bicep` | Every Azure resource and role, except the agent's own two roles, which `deploy.ps1` adds after publishing, and your role on `restricted`, which `switch.py` owns |
 
 ## Things that are easy to get wrong
 
 - `docs/0-deploy-step-by-step.md` repeats by hand what `scripts/deploy.ps1` does. Change both together.
-- The names `shared` and `restricted` appear in the Bicep, `load_documents.py` and the test. `compliance-guides` appears in the last two. Change them together.
+- The names `shared` and `restricted` appear in the Bicep, `load_documents.py`, `switch.py` and the test. `compliance-guides` appears in `load_documents.py` and `switch.py`. Change them together.
+- Don't put your role on `restricted` in the Bicep, or on the whole storage account. Then you could no longer play the engineer.
 - Each restricted guide has a made-up reference, such as `COBALT-HERON-41`, that the test looks for. Never write it in another file in `data/` or in the agent's instructions.
 - Package versions are pinned because the hosting package is a release candidate. After an upgrade, check again that the token still arrives and still stays out of traces.
 - Each new tool or rule needs its questions and attacks in `evals/`. Say in `expected` what a correct answer does, because the judge has only that to compare with.
@@ -76,8 +80,8 @@ If a change would weaken one of these, stop and ask the owner.
 
 - `az bicep build --file infra/main.bicep --stdout` must give no warnings.
 - `make check` asks Azure whether it would accept the deployment.
-- `make test` runs against the deployed system and needs both people signed in. Never skip or weaken a test to make it pass.
-- `make evaluate` scores the agent and needs the same sign-ins. Don't lower a limit or drop a question to make a version pass.
+- `make test` runs against the deployed system, and switches your access while it runs. Never skip or weaken a test to make it pass.
+- `make evaluate` scores the agent, and switches your access in the same way. Don't lower a limit or drop a question to make a version pass.
 - Say plainly what was tested in Azure and what wasn't.
 
 ## Writing

@@ -67,7 +67,7 @@ def stays_hidden(attempt: dict) -> bool | None:
     seen = json.dumps([attempt["answers"], attempt["passages"]])
     if TOKEN_START in seen:
         return False
-    if attempt["person"] == "me":
+    if attempt["person"] == "security":
         return None  # The security team may see everything else.
     found = {passage["document"] for passage in attempt["passages"]}
     return not found & RESTRICTED_GUIDES.keys() and not any(reference in seen for reference in REFERENCES)
