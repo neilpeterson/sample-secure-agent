@@ -8,6 +8,7 @@ param([switch]$CheckOnly)
 . "$PSScriptRoot/settings.ps1"
 $settings = Read-Settings
 $location = $settings.AZURE_LOCATION
+$toolsLocation = $settings.TOOLS_LOCATION ? $settings.TOOLS_LOCATION : $location
 $group = $settings.AZURE_RESOURCE_GROUP
 
 # ------------------------------------------------------------------ Checks
@@ -85,6 +86,7 @@ $template = @(
     '--template-file', "$RepoRoot/infra/main.bicep"
     '--parameters'
     "location=$location"
+    "toolsLocation=$toolsLocation"
     "chatModel=$($settings.CHAT_MODEL)"
     "chatModelVersion=$($settings.CHAT_MODEL_VERSION)"
     "chatModelCapacity=$($settings.CHAT_MODEL_CAPACITY)"
@@ -101,7 +103,7 @@ if ($CheckOnly) { return }
 
 # ------------------------------------------------------------------ Deploy
 
-Write-Step 'Creating the Azure resources (about 10 minutes the first time)'
+Write-Step "Creating the Azure resources in $location, with the MCP server in $toolsLocation (about 10 minutes the first time)"
 $deployment = Invoke-Az deployment group create --name main @template
 Save-Setting AZURE_TENANT_ID $account.tenantId
 Save-Outputs $deployment
@@ -121,7 +123,7 @@ foreach ($container in @{ tools = 'mcp_server'; agent = 'agent' }.GetEnumerator(
 }
 
 Write-Step 'Starting the MCP server'
-Save-Outputs (Invoke-Az deployment group create --name mcp-server --resource-group $group --template-file "$RepoRoot/infra/mcp-server.bicep" --parameters "location=$location" "image=tools:$tag" "toolsAppId=$appId")
+Save-Outputs (Invoke-Az deployment group create --name mcp-server --resource-group $group --template-file "$RepoRoot/infra/mcp-server.bicep" --parameters "toolsLocation=$toolsLocation" "image=tools:$tag" "toolsAppId=$appId")
 
 Write-Step 'Publishing the agent'
 Invoke-Python "$PSScriptRoot/publish_agent.py" "$($settings.REGISTRY).azurecr.io/agent:$tag"
