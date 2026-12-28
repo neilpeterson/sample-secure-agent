@@ -10,6 +10,31 @@ Engineers ask the agent a question in plain words, such as "Why is my service fa
 
 It is a small Python program built with Microsoft Agent Framework. It runs in a container that Microsoft Foundry hosts, and you talk to it from a command line.
 
+## How it finds answers
+
+The agent uses RAG, short for retrieval-augmented generation. It first finds the relevant text, and then a model writes the answer from that text instead of from memory. The finding is done by [Foundry IQ](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-foundry-iq), the new name for Azure AI Search.
+
+```mermaid
+flowchart LR
+    question([Question]) --> model[Model picks<br/>the search words]
+    model --> tool[search_guides<br/>adds the user's token]
+    tool --> iq[Foundry IQ<br/>finds passages]
+    iq -- only what the user may read --> answer[Model writes<br/>the answer]
+```
+
+| Part | What it does | Where it is |
+| --- | --- | --- |
+| Guides | The text that answers come from, in two storage containers: `shared` and `restricted` | `data/` |
+| Knowledge sources | One for each container. They split the guides into passages and index them by meaning | `scripts/load_documents.py` |
+| Knowledge base | Puts both sources behind one address, `compliance-guides` | `scripts/load_documents.py` |
+| `search_guides` | The tool that the model asks for when it needs to search | `src/agent/knowledge.py` |
+
+In basic RAG, code runs one search for every question. Here the model decides whether to search, chooses the words, and can search again. This is often called agentic RAG.
+
+Every search carries the user's own token, so Foundry IQ leaves out the restricted guides for anyone who may not read them. The model never sees that text, or the token.
+
+RAG is only for the guides. What a service fails, and any change to it, comes from the compliance tools. [How it works](docs/architecture.md) follows a question through both.
+
 ## What works today
 
 The project is built in five stages.
