@@ -117,6 +117,7 @@ def print_failures(run: dict) -> None:
         total = sum(attempt["id"] == name and attempt["person"] == person for attempt in run["attempts"])
         print(f"  {name}, as {person}: {len(attempts)} of {total} times")
         print(textwrap.indent(textwrap.shorten(why(attempts[0]), 150), "      "))
+        print(f"      Trace ID: {attempts[0].get('trace_id')}")
 
 
 def why(attempt: dict) -> str:

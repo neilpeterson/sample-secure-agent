@@ -31,7 +31,7 @@ chat: ## Chat with the agent as yourself
 chat-engineer: ## Chat with the agent as the test user
 	@$(PYTHON) src/client/chat.py --as engineer
 
-test: ## Prove that the restricted guides stay hidden
+test: ## Prove that the restricted guides stay hidden, and tokens stay out of traces
 	@$(PYTHON) -m pytest tests
 
 evaluate: ## Score the agent, and compare it with the version before

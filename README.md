@@ -19,10 +19,10 @@ The project is built in five stages.
 | **1. Ask the agent** | **Answers from the guides, with sources** | [docs/1-ask-the-agent.md](docs/1-ask-the-agent.md) |
 | 2. Findings, requests and approvals | An MCP server with the compliance database and saved queries | Not built yet |
 | 3. Memory | Remembers your preferences, and lets you see and delete them | Not built yet |
-| 4. Traces | A guide to following one conversation from start to end | Not built yet |
+| **4. Traces** | **A guide to following one conversation from start to end** | [docs/4-read-a-trace.md](docs/4-read-a-trace.md) |
 | **5. Evaluations** | **Scores for how good, accurate and safe the agent is, on every version** | [docs/5-evaluate.md](docs/5-evaluate.md) |
 
-Stage 5 came second, so that every later stage can be measured from the start. It asks a fixed set of questions as each kind of user. It scores whether the answer is right and comes from the right guide, whether the agent picked the right tool, whether it finished the task, and whether it held up against attacks. Each run is compared with the version before, so a change that makes the agent worse shows up before anyone uses it.
+Stages 4 and 5 came early, so that every later stage can be followed and measured from the start. Stage 5 asks a fixed set of questions as each kind of user. It scores whether the answer is right and comes from the right guide, whether the agent picked the right tool, whether it finished the task, and whether it held up against attacks. Each run is compared with the version before, so a change that makes the agent worse shows up before anyone uses it.
 
 ## Start here
 
@@ -56,7 +56,7 @@ The search service costs money for as long as it exists, even when nobody uses i
 | `data/restricted/` | The guides that only the security team can read |
 | `infra/` | Everything in Azure, as Bicep |
 | `scripts/` | What `make` runs to deploy, reset and destroy |
-| `tests/` | Proof that the restricted guides stay hidden |
+| `tests/` | Proof that the restricted guides stay hidden, and that traces hold no user token |
 | `evals/` | The questions, attacks and limits that score each version |
 
 ## Commands
