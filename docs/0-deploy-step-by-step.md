@@ -17,7 +17,7 @@ You don't need Docker, because Azure builds the container.
 
 ## 1. Sign in and choose your settings
 
-Sign in, and check that the right tenant and subscription are shown. A tenant is an organization's own directory of people. Use one where you may create users, and later app registrations. A company's main tenant usually doesn't allow that.
+Sign in, and check that the right tenant and subscription are shown. A tenant is an organization's own directory of people.
 
 ```
 az login
@@ -161,12 +161,13 @@ In the [Foundry portal](https://ai.azure.com), open the project `agents`. Your a
 
 Next, [ask the agent something](1-ask-the-agent.md).
 
-## Your organization blocks the sign-in
+## Your organization blocks a lookup
 
-You may see error `AADSTS530084`, "blocked by conditional access token protection policy". Some organizations accept a sign-in only if it is tied to a device they trust. The normal Azure CLI sign-in on a Mac isn't.
+You may see error `AADSTS530084`, "blocked by conditional access token protection policy", even though you deploy to Azure every day. Deploying uses Azure Resource Manager. This error comes from Microsoft Graph, the directory of people, which has stricter rules in some organizations.
 
-First check the tenant in step 1. If it is your company's main tenant, a test tenant of your own is the better place for this project. If it is the right one, you have two options:
+The deployment asks Graph for one thing: the ID of the engineer. You have two options:
 
+- **Skip the lookup.** Find the engineer in the [Entra admin center](https://entra.microsoft.com) under **Users**, copy the **Object ID**, and put it in `.env` as `ENGINEER_ID`.
 - **Sign in through your Mac's own sign-in service.** This is Microsoft's supported way to tie the sign-in to your device. It is in preview, needs Azure CLI 2.91 or later, and works only on a Mac that your organization manages through its Company Portal app.
 
   ```
@@ -175,6 +176,4 @@ First check the tenant in step 1. If it is your company's main tenant, a test te
   az login
   ```
 
-- **Skip the lookup.** The deployment asks the directory for one thing: the ID of the engineer. Find it in the [Entra admin center](https://entra.microsoft.com) under **Users**, as **Object ID**, and put it in `.env` as `ENGINEER_ID`.
-
-Your organization may block other steps too. The engineer has to sign in on your Mac, and stage 2 needs an app registration. If either isn't allowed, use another tenant.
+The engineer also has to be able to sign in on your Mac, because the chat and the tests do that.

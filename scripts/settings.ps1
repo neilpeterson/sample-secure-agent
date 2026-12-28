@@ -7,13 +7,13 @@ $Python = Join-Path $RepoRoot '.venv/bin/python'
 $ProjectTag = 'sample-secure-agent'
 
 $TokenProtectionHelp = @'
-The organization you are signed in to blocked this sign-in. Its policy, called token
-protection, wants proof that the sign-in belongs to a device it trusts.
+Your organization blocked one lookup, not your access to Azure. The script asked Microsoft
+Graph, the directory of people, for something, and a policy called token protection allows
+that only from a sign-in that is tied to your device.
 
-1. Did you mean to use this organization? Look at "Tenant" above. To use another one:
-   az login --tenant <your test tenant>
-2. If this is the right one, see "Your organization blocks the sign-in" in
-   docs/0-deploy-step-by-step.md.
+If this was the lookup of your test user, copy that user's Object ID from the Entra admin
+center into .env as ENGINEER_ID, and run this again. For more, see "Your organization blocks
+a lookup" in docs/0-deploy-step-by-step.md.
 '@
 
 function Read-Settings {
