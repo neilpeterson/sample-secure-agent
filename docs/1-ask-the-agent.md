@@ -9,6 +9,8 @@ You play two people:
 
 ## Deploy it
 
+To see what happens in these steps, or to run them by hand, read [Deploy, step by step](0-deploy-step-by-step.md) first.
+
 1. Sign in, and make sure that the right subscription is selected.
 
    ```
