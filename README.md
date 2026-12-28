@@ -12,7 +12,7 @@ It is a small Python program built with Microsoft Agent Framework. It runs in a 
 
 ## What works today
 
-The project is built in four stages.
+The project is built in five stages.
 
 | Stage | What it adds | Guide |
 | --- | --- | --- |
@@ -20,6 +20,9 @@ The project is built in four stages.
 | 2. Findings, requests and approvals | An MCP server with the compliance database and saved queries | Not built yet |
 | 3. Memory | Remembers your preferences, and lets you see and delete them | Not built yet |
 | 4. Traces | A guide to following one conversation from start to end | Not built yet |
+| 5. Evaluations | Scores for how good, accurate and safe the agent is, on every version | Not built yet |
+
+Stage 5 measures the agent with a fixed set of questions, asked as each kind of user. It scores four things: whether the answer is right and comes from the right guide, whether the agent picked the right tool, whether it finished the task, and whether it held up against attacks. Each new version is compared with the last one, so a change that makes the agent worse shows up before anyone uses it.
 
 ## Start here
 
