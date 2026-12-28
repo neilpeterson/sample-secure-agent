@@ -73,7 +73,7 @@ In the [Foundry portal](https://ai.azure.com), open the project `agents` and loo
 
 A fixed check is plain code that always decides the same way. The judge is a model in Foundry that reads the answer and scores it.
 
-The run ends with an error if a score misses its limit, or if the judge left answers out. It also lists what went wrong, and what is clearly worse than before. A question that fails once in 3 times may be chance. One that fails every time isn't.
+The run ends with an error if a score misses its limit, or if the judge left answers out. It also lists what went wrong, with a [trace ID](4-read-a-trace.md) to look up, and what is clearly worse than before. A question that fails once in 3 times may be chance. One that fails every time isn't.
 
 ## 4. Check the judge
 

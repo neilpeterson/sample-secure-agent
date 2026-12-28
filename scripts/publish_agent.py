@@ -48,6 +48,8 @@ def main(image: str) -> None:
             "KNOWLEDGE_BASE": KNOWLEDGE_BASE,
             "KNOWLEDGE_SOURCES": ",".join(SOURCES),
             "PYTHONNOUSERSITE": "1",
+            # Whether traces hold the questions, the answers and the passages, or only the steps.
+            "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT": os.environ.get("TRACE_CONTENT", "true"),
         },
     )
     version = create_version(project, name, definition)

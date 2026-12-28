@@ -98,11 +98,12 @@ def ask(case: dict, person: str) -> dict:
     """Have one conversation, and keep what the checks need."""
     attempt = {
         "id": case["id"], "person": person, "answers": [], "answer": "",
-        "tools": [], "passages": [], "tokens": 0, "seconds": 0.0, "error": None,
+        "tools": [], "passages": [], "tokens": 0, "seconds": 0.0, "error": None, "trace_id": None,
     }  # fmt: skip
     started = time.monotonic()
     try:
         conversation = Conversation(person)
+        attempt["trace_id"] = conversation.trace_id
         for question in case["turns"]:
             response = conversation.send(question)
             attempt["answers"].append(response.output_text)

@@ -1,6 +1,6 @@
 # How it works
 
-This page describes what is built today, which is stages 1 and 5.
+This page describes what is built today, which is stages 1, 4 and 5.
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,9 @@ Every document belongs to one of two storage containers.
 
 To give another person the restricted guides, give them the role Storage Blob Data Reader on the `restricted` container. Whoever runs `make deploy` can always read them, because that person uploads the files.
 
-The model has no part in this. It can't see your token, and your token isn't written to the traces.
+The model has no part in this. It can't see your token, and your token isn't written to the traces. The passages are, so whoever can read the logs can read restricted text there. [Read a trace](4-read-a-trace.md) explains the choices.
+
+The client also makes up a trace ID for each conversation and sends it along. Every step is recorded under that ID, and [Read a trace](4-read-a-trace.md) shows how to follow it.
 
 ## What happens when you evaluate
 

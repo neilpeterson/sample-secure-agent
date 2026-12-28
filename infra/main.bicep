@@ -305,3 +305,4 @@ output STORAGE_ENDPOINT string = storage.properties.primaryEndpoints.blob
 output STORAGE_ID string = storage.id
 output REGISTRY string = registry.name
 output INSIGHTS_ID string = insights.id
+output WORKSPACE_ID string = workspace.properties.customerId

@@ -9,7 +9,7 @@ The project is built one stage at a time. Each stage is one pull request with it
 1. **Ask the agent:** built. It has not been confirmed in a real Azure deployment yet.
 2. **Findings, requests and approvals:** an MCP server on Container Apps, with the tools `list_findings`, `run_saved_query`, `request_change` and `apply_change`.
 3. **Memory:** Foundry memory, which each user can list and delete.
-4. **Traces:** a guide to following one conversation.
+4. **Traces:** built, with stage 5, before stages 2 and 3. It has not run in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
 5. **Evaluations:** built for what stage 1 does, before stages 2 to 4, because the owner asked. It has not run in Azure yet. Scores for answers, tool use, safety and cost, compared between versions.
 
 Security labs come later, in `labs/`. Don't build them yet, but don't block them: AI Gateway, Agent 365, guardrails, governance policies, activity tracking and red teaming.
@@ -48,6 +48,7 @@ If a change would weaken one of these, stop and ask the owner.
 | `src/agent/knowledge.py` | The search tool. It is made for each request, tied to one user |
 | `src/agent/main.py` | Builds an agent for each request and starts the server |
 | `src/client/sign_in.py` | Signs in as you or as the engineer, through separate Azure CLI folders |
+| `src/client/chat.py` | The chat, and the `Conversation` class that the evaluations and the trace test use too |
 | `evals/run.py` | Asks the questions, saves the answers, and runs the scoring |
 | `evals/checks.py` | The checks that need no model |
 | `evals/judge.py` | Scores recorded answers in Foundry. The only file that knows the evaluation API |
@@ -65,6 +66,8 @@ If a change would weaken one of these, stop and ask the owner.
 - Each new tool or rule needs its questions and attacks in `evals/`. Say in `expected` what a correct answer does, because the judge has only that to compare with.
 - When the agent gains a tool, check the expected answers that say it can't do something yet.
 - Changing the judge's prompt or model starts a new evaluation in Foundry, because the scores can't be compared.
+- The client sends a `traceparent` header, so that a conversation has one trace ID. The agent's host continues it. Check that after an upgrade.
+- Traces hold restricted passages unless `TRACE_CONTENT` is false. Don't give anyone a role on the logs without asking the owner.
 - `FOUNDRY_*` environment variables belong to Foundry. Don't set them on the agent.
 - Don't let the agent accept background requests. Foundry can save their headers, token included.
 - Don't put `#` comments after commands in the docs. They fail when pasted into the macOS Terminal.

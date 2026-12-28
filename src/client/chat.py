@@ -6,6 +6,7 @@
 
 import argparse
 import os
+import secrets
 
 from azure.ai.projects import AIProjectClient
 from azure.core.exceptions import ClientAuthenticationError
@@ -27,6 +28,8 @@ class Conversation:
         )
         self._agent = project.get_openai_client(agent_name=os.environ["AGENT_NAME"])
         self._last_response_id = None
+        # Everything that happens in this conversation is recorded under this ID.
+        self.trace_id = secrets.token_hex(16)
 
     def ask(self, question: str) -> str:
         return self.send(question).output_text
@@ -37,7 +40,11 @@ class Conversation:
         response = self._agent.responses.create(
             input=question,
             previous_response_id=self._last_response_id,
-            extra_headers={USER_TOKEN_HEADER: self._credential.search_token()},
+            extra_headers={
+                USER_TOKEN_HEADER: self._credential.search_token(),
+                # The standard header for a trace: version, trace ID, ID of this step, and "record it".
+                "traceparent": f"00-{self.trace_id}-{secrets.token_hex(8)}-01",
+            },
         )
         if response.error:
             raise RuntimeError(response.error.message)
@@ -52,7 +59,8 @@ def main() -> None:
 
     load_dotenv()
     conversation = Conversation(person)
-    print(f"Chatting as '{person}'. Press Enter on an empty line to stop.\n")
+    print(f"Chatting as '{person}'. Press Enter on an empty line to stop.")
+    print(f"Trace ID: {conversation.trace_id}\n")
     while question := input("You: ").strip():
         try:
             print(f"\nAgent: {conversation.ask(question)}\n")
