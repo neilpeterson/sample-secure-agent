@@ -33,7 +33,7 @@ Write-Host "Subscription: $($account.name)"
 Write-Step 'Checking your app registration for the compliance tools'
 $appId = $settings.TOOLS_APP_ID
 if (-not $appId) {
-    throw 'TOOLS_APP_ID is missing in .env. Follow "Register the app" in docs/2-findings-and-requests.md first.'
+    throw 'TOOLS_APP_ID is missing in .env. Follow docs/2a-register-the-app.md first.'
 }
 $roles = Get-TokenRoles (Invoke-Az account get-access-token --scope "api://$appId/.default").accessToken
 foreach ($role in 'Tools.Use', 'Requests.Approve') {

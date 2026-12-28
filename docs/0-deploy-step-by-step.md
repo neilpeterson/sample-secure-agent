@@ -13,7 +13,7 @@ You need:
 - Python 3.11 or later. The one that comes with macOS is older, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/)
 - [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), but only for the `make` commands
 
-- An app registration, so that the compliance tools know who you are. Make it first, with "Register the app" in [Findings, requests and approvals](2-findings-and-requests.md)
+- An app registration, so that the compliance tools know who you are. Make it first, with [Register the app](2a-register-the-app.md)
 
 You don't need Docker, because Azure builds the containers.
 

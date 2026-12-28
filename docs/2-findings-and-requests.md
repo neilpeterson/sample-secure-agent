@@ -15,39 +15,9 @@ The services, findings and logs are made up. A "fix" marks the finding as fixed.
 
 ## Register the app
 
-The server must know who is asking, and it can't take the chat's word for it. So your sign-in has to give it a token: a signed note from Entra that says who you are and what you may do. For that, Entra needs to know that the server exists. You register it once, by hand, because your organization may block tools that do this from the command line.
+The server must know who is asking, and it can't take the chat's word for it. So it accepts only a token that Entra made for it, and for that Entra has to know that the server exists.
 
-Open the [Entra admin center](https://entra.microsoft.com), then **Entra ID > App registrations**.
-
-1. Select **New registration**. Name it `compliance-tools`, choose accounts in this organization only, leave the redirect address empty, and register it.
-2. Copy the **Application (client) ID** from the overview page. This is what goes in `.env`.
-3. Open **Expose an API**. Next to **Application ID URI**, select **Add**, and accept the suggestion, which is `api://` and your client ID.
-4. Select **Add a scope**. Name it `use_tools`, let admins and users consent, fill in any title and description, and save.
-5. Select **Add a client application**. Enter `04b07795-8ddb-461a-bbee-02f9e1bf7b46`, tick the scope, and save. That is the ID of the Azure CLI, the same in every organization. Now the Azure CLI may ask for this token without a question to you.
-6. Open **App roles** and create two. Both are for **Users/Groups**.
-
-   | Display name | Value |
-   | --- | --- |
-   | Use the tools | `Tools.Use` |
-   | Approve requests | `Requests.Approve` |
-
-7. Open **Entra ID > Enterprise apps > compliance-tools > Users and groups**, and select **Add user/group**. Choose yourself with the first role. Do it again for the second role.
-
-There is no password, key or certificate to make. If your organization doesn't let you register an app, stop here, because this stage can't work without one.
-
-Put the client ID in `.env`:
-
-```
-TOOLS_APP_ID=your-client-id
-```
-
-Then sign in again, so that your token has the new roles, and check that you get one. This prints the time it ends, not the token itself.
-
-```
-az login
-set -a; source .env; set +a
-az account get-access-token --scope "api://$TOOLS_APP_ID/.default" --query expiresOn --output tsv
-```
+[Register the app](2a-register-the-app.md) sets this up, and explains the reason for each step. Do it first. It is the heart of this stage: every rule below depends on the server knowing who you are.
 
 ## Deploy it
 
@@ -141,9 +111,7 @@ This loads the original findings, requests, logs and guides again.
 
 | What you see | What to do |
 | --- | --- |
-| `AADSTS65001`, or another message about consent | The Azure CLI isn't on the list of client applications. Repeat step 5. |
-| `AADSTS500011` | Entra doesn't know the address. Check the client ID in `.env`, and step 3. |
-| "You don't have the role" | Repeat step 7, then run `az login` again. An old token keeps its old roles. |
+| An error that starts with `AADSTS`, or "You don't have the role" | See the end of [Register the app](2a-register-the-app.md). |
 | Every question fails after the deployment | The agent can't reach the server. Look at **Log stream** of the container app `tools-...` in the Azure portal. |
 | The saved query returns nothing | Wait 15 minutes after `make deploy` or `make reset`. |
 | Azure says that `Microsoft.App` isn't registered | Run `az provider register --namespace Microsoft.App --wait`, then deploy again. |
