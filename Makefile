@@ -1,0 +1,39 @@
+# Every command for this project. Run "make" to see the list.
+
+PYTHON := .venv/bin/python
+ENGINEER_FOLDER := $(HOME)/.azure-larkfield-engineer
+
+.DEFAULT_GOAL := help
+.PHONY: help settings check deploy login-engineer chat chat-engineer test reset destroy
+
+help: ## Show this list
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-16s %s\n", $$1, $$2 }' Makefile
+
+settings: ## Create your .env file, if you don't have one
+	@if [ -f .env ]; then echo "You already have a .env file."; \
+	else cp .env.example .env && echo "Created .env. Open it and set ENGINEER_UPN."; fi
+
+check: ## Check that Azure will accept the deployment
+	@pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly
+
+deploy: ## Create or update everything in Azure
+	@pwsh -NoProfile -File scripts/deploy.ps1
+
+login-engineer: ## Sign in as the test user, next to your own sign-in
+	@tenant=$$(az account show --query tenantId --output tsv) && \
+	AZURE_CONFIG_DIR="$(ENGINEER_FOLDER)" az login --tenant "$$tenant" --allow-no-subscriptions --output none
+
+chat: ## Chat with the agent as yourself
+	@$(PYTHON) src/client/chat.py
+
+chat-engineer: ## Chat with the agent as the test user
+	@$(PYTHON) src/client/chat.py --as engineer
+
+test: ## Prove that the restricted guides stay hidden
+	@$(PYTHON) -m pytest tests
+
+reset: ## Load the original documents again
+	@pwsh -NoProfile -File scripts/reset.ps1
+
+destroy: ## Delete everything in Azure, after asking you
+	@pwsh -NoProfile -File scripts/destroy.ps1

@@ -1,0 +1,67 @@
+# Compliance agent
+
+## The process
+
+Larkfield Systems, a made-up company, runs its software in Azure. Every service has to meet a set of compliance controls, such as "storage isn't public" or "secrets are replaced every 90 days". Each night the services are checked, and every broken control becomes a finding that the service's team has to fix. The control's troubleshooting guide explains the cause and the steps, and a saved query shows exactly what failed. A team that can't fix something in time asks for an exception, and someone decides.
+
+## The agent
+
+Engineers ask the agent a question in plain words, such as "Why is my service failing this control, and how do I fix it?" The agent finds the right guide, explains the cause and gives the steps, with the name of the guide it used. Later it will also look up a service's findings, run the saved query, and request an exception or a fix.
+
+It is a small Python program built with Microsoft Agent Framework. It runs in a container that Microsoft Foundry hosts, and you talk to it from a command line.
+
+## What works today
+
+The project is built in five stages.
+
+| Stage | What it adds | Guide |
+| --- | --- | --- |
+| **1. Ask the agent** | **Answers from the guides, with sources** | [docs/1-ask-the-agent.md](docs/1-ask-the-agent.md) |
+| 2. Findings, requests and approvals | An MCP server with the compliance database and saved queries | Not built yet |
+| 3. Memory | Remembers your preferences, and lets you see and delete them | Not built yet |
+| 4. Traces | A guide to following one conversation from start to end | Not built yet |
+| 5. Evaluations | Scores for how good, accurate and safe the agent is, on every version | Not built yet |
+
+Stage 5 measures the agent with a fixed set of questions, asked as each kind of user. It scores four things: whether the answer is right and comes from the right guide, whether the agent picked the right tool, whether it finished the task, and whether it held up against attacks. Each new version is compared with the last one, so a change that makes the agent worse shows up before anyone uses it.
+
+## Start here
+
+You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. You also need an Azure subscription that you own, and a second user in your tenant.
+
+```
+az login
+make settings   # creates .env, where you set ENGINEER_UPN
+make check      # checks your region, model quota and policies
+make deploy     # creates everything
+make chat
+```
+
+The search service costs money for as long as it exists, even when nobody uses it. Run `make destroy` when you are done.
+
+## Find your way around
+
+| Folder | What is in it |
+| --- | --- |
+| `docs/` | How it works, and one short guide for each stage |
+| `src/agent/` | The agent: its instructions, its search tool, and the check on who is asking |
+| `src/client/` | The command-line chat |
+| `data/shared/` | How compliance works, and the guides that every engineer can read |
+| `data/restricted/` | The guides that only the security team can read |
+| `infra/` | Everything in Azure, as Bicep |
+| `scripts/` | What `make` runs to deploy, reset and destroy |
+| `tests/` | Proof that the restricted guides stay hidden |
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `make` | Lists every command. |
+| `make settings` | Creates your `.env` file. |
+| `make check` | Checks that Azure will accept the deployment. |
+| `make deploy` | Creates or updates everything. Run it again after you change the agent. |
+| `make login-engineer` | Signs in as the test user, next to your own sign-in. |
+| `make chat` | Chats with the agent as yourself. |
+| `make chat-engineer` | Chats with the agent as the test user. |
+| `make test` | Runs the tests against your deployment. |
+| `make reset` | Loads the documents again. Run it after you change a file in `data/`. |
+| `make destroy` | Deletes everything, after asking you. |
