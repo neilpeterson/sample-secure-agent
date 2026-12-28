@@ -30,6 +30,19 @@ Write-Host "Signed in as: $($account.user.name)"
 Write-Host "Tenant:       $($account.tenantDisplayName) $($account.tenantDefaultDomain) ($($account.tenantId))"
 Write-Host "Subscription: $($account.name)"
 
+Write-Step 'Checking your app registration for the compliance tools'
+$appId = $settings.TOOLS_APP_ID
+if (-not $appId) {
+    throw 'TOOLS_APP_ID is missing in .env. Follow "Register the app" in docs/2-findings-and-requests.md first.'
+}
+$roles = Get-TokenRoles (Invoke-Az account get-access-token --scope "api://$appId/.default").accessToken
+foreach ($role in 'Tools.Use', 'Requests.Approve') {
+    if ($role -notin $roles) {
+        throw "You don't have the role $role in your app registration. Give it to yourself, run ""az login"" again, and then run this again."
+    }
+}
+Write-Host 'You can sign in to it, and you have both roles.'
+
 Write-Step "Checking the models in $location"
 $available = Invoke-Az cognitiveservices model list --location $location
 $usage = Invoke-Az cognitiveservices usage list --location $location
@@ -91,10 +104,7 @@ if ($CheckOnly) { return }
 Write-Step 'Creating the Azure resources (about 10 minutes the first time)'
 $deployment = Invoke-Az deployment group create --name main @template
 Save-Setting AZURE_TENANT_ID $account.tenantId
-foreach ($output in $deployment.properties.outputs.PSObject.Properties) {
-    # Azure changes the case of output names, so put it back.
-    Save-Setting $output.Name.ToUpper() $output.Value.value
-}
+Save-Outputs $deployment
 $settings = Read-Settings
 
 Write-Step 'Giving you access to the restricted guides'
@@ -103,13 +113,18 @@ Invoke-Python "$RepoRoot/src/client/switch.py" security --no-wait
 Write-Step 'Loading the documents into Foundry IQ'
 Invoke-Python "$PSScriptRoot/load_documents.py"
 
-Write-Step "Building the agent's container in Azure"
-$image = "agent:$(Get-Date -AsUTC -Format 'yyyyMMddHHmmss')"
-az acr build --registry $settings.REGISTRY --image $image --platform linux/amd64 "$RepoRoot/src/agent" --only-show-errors
-if ($LASTEXITCODE -ne 0) { throw 'The container build failed.' }
+Write-Step 'Building the two containers in Azure: the MCP server and the agent'
+$tag = Get-Date -AsUTC -Format 'yyyyMMddHHmmss'
+foreach ($container in @{ tools = 'mcp_server'; agent = 'agent' }.GetEnumerator()) {
+    az acr build --registry $settings.REGISTRY --image "$($container.Key):$tag" --platform linux/amd64 "$RepoRoot/src/$($container.Value)" --only-show-errors
+    if ($LASTEXITCODE -ne 0) { throw 'The container build failed.' }
+}
+
+Write-Step 'Starting the MCP server'
+Save-Outputs (Invoke-Az deployment group create --name mcp-server --resource-group $group --template-file "$RepoRoot/infra/mcp-server.bicep" --parameters "location=$location" "image=tools:$tag" "toolsAppId=$appId")
 
 Write-Step 'Publishing the agent'
-Invoke-Python "$PSScriptRoot/publish_agent.py" "$($settings.REGISTRY).azurecr.io/$image"
+Invoke-Python "$PSScriptRoot/publish_agent.py" "$($settings.REGISTRY).azurecr.io/agent:$tag"
 $settings = Read-Settings
 
 Write-Step "Giving the agent's own identity access to search and traces"
@@ -130,9 +145,12 @@ Write-Step 'Checking for a policy that limits where Foundry can connect'
 $foundryName = ([uri]$settings.OPENAI_ENDPOINT).Host.Split('.')[0]
 $foundry = Invoke-Az cognitiveservices account show --resource-group $group --name $foundryName
 if ($foundry.properties.restrictOutboundNetworkAccess) {
-    Write-Warning 'Outbound access from Foundry is limited in your subscription. This could block tools that the agent calls later.'
+    Write-Warning "Outbound access from Foundry is limited in your subscription, so the agent may not reach the MCP server at $($settings.TOOLS_URL)."
 } else {
     Write-Host 'No limit found.'
 }
 
-Write-Host "`nDone. New access can take up to 10 minutes to work. Then follow docs/1-ask-the-agent.md." -ForegroundColor Green
+Write-Step 'Loading the findings and logs'
+Invoke-Python "$PSScriptRoot/load_compliance_data.py"
+
+Write-Host "`nDone. New access can take up to 10 minutes to work. Then follow docs/1-ask-the-agent.md and docs/2-findings-and-requests.md." -ForegroundColor Green

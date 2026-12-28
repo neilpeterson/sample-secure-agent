@@ -1,0 +1,6 @@
+// storage-key-use: storage accounts that accept keys, and which apps signed in with one in 7 days.
+Events
+| where Time > Now - 7d and Event in ("KeyAccessOn", "KeySignIn")
+| summarize KeyAccess = countif(Event == "KeyAccessOn"), SignIns = countif(Event == "KeySignIn"), Apps = make_set_if(Actor, Event == "KeySignIn") by Resource
+| where KeyAccess > 0
+| project Resource, SignIns, Apps

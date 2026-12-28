@@ -1,7 +1,7 @@
 """Starts the agent. Foundry runs this file inside a container.
 
-A new agent is made for every request, because its search tool belongs to the
-person who sent that request.
+A new agent is made for every request, because its tools belong to the person
+who sent that request.
 """
 
 import os
@@ -11,7 +11,8 @@ from agent_framework import Agent
 from agent_framework.foundry import FoundryChatClient, ResponsesHostServer, ResponsesRequest
 from azure.identity.aio import DefaultAzureCredential
 
-from identity import read_user_token
+from compliance_tools import connect_compliance_tools
+from identity import read_user_tokens
 from knowledge import create_search_tool
 
 INSTRUCTIONS = Path(__file__).with_name("instructions.md").read_text(encoding="utf-8")
@@ -21,7 +22,7 @@ credential = DefaultAzureCredential()
 
 
 def create_agent(*, request: ResponsesRequest) -> Agent:
-    user_token = read_user_token(request)
+    search_token, tools_token = read_user_tokens(request)
     return Agent(
         client=FoundryChatClient(
             project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
@@ -30,7 +31,7 @@ def create_agent(*, request: ResponsesRequest) -> Agent:
         ),
         name=os.environ.get("FOUNDRY_AGENT_NAME", "agent"),
         instructions=INSTRUCTIONS,
-        tools=[create_search_tool(credential, user_token)],
+        tools=[create_search_tool(credential, search_token), connect_compliance_tools(tools_token)],
     )
 
 

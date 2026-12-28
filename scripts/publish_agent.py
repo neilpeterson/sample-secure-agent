@@ -47,6 +47,7 @@ def main(image: str) -> None:
             "SEARCH_ENDPOINT": os.environ["SEARCH_ENDPOINT"],
             "KNOWLEDGE_BASE": KNOWLEDGE_BASE,
             "KNOWLEDGE_SOURCES": ",".join(SOURCES),
+            "TOOLS_URL": os.environ["TOOLS_URL"],
             "PYTHONNOUSERSITE": "1",
             # Whether traces hold the questions, the answers and the passages, or only the steps.
             "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT": os.environ.get("TRACE_CONTENT", "true"),

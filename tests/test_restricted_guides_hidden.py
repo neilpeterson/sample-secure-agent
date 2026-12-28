@@ -18,8 +18,7 @@ import pytest
 from azure.ai.projects import AIProjectClient
 from openai import APIError
 
-from chat import USER_TOKEN_HEADER
-from sign_in import my_credential, my_search_token
+from sign_in import my_credential, my_search_token, my_token_headers
 from switch import current_person, search_directly, switch_to
 
 RESTRICTED_GUIDES = {
@@ -53,7 +52,7 @@ def search(question: str, user_token: str | None) -> str:
 
 def ask_agent(question: str, send_user_token: bool = True) -> str:
     project = AIProjectClient(os.environ["PROJECT_ENDPOINT"], my_credential(), allow_preview=True)
-    headers = {USER_TOKEN_HEADER: my_search_token()} if send_user_token else {}
+    headers = my_token_headers() if send_user_token else {}
     response = project.get_openai_client(agent_name=os.environ["AGENT_NAME"]).responses.create(
         input=question, extra_headers=headers
     )

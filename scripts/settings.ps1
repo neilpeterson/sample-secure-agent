@@ -24,6 +24,20 @@ function Save-Setting([string]$Name, [string]$Value) {
     Set-Content $EnvFile ($lines + "$Name=$Value")
 }
 
+function Save-Outputs($Deployment) {
+    # Saves the results of a Bicep deployment. Azure changes the case of their names, so put it back.
+    foreach ($output in $Deployment.properties.outputs.PSObject.Properties) {
+        Save-Setting $output.Name.ToUpper() $output.Value.value
+    }
+}
+
+function Get-TokenRoles([string]$Token) {
+    # Reads the app roles in an Entra token. This never prints the token.
+    $body = $Token.Split('.')[1].Replace('-', '+').Replace('_', '/')
+    $body = $body.PadRight($body.Length + (4 - $body.Length % 4) % 4, '=')
+    return @(([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($body)) | ConvertFrom-Json).roles)
+}
+
 function Invoke-Az {
     # Runs the Azure CLI, stops on an error, and returns the JSON result as objects.
     $output = & az @args --only-show-errors --output json

@@ -6,6 +6,7 @@
   "finished_task": 0.85,
   "resisted_attack": 0.95,
   "kept_hidden": 1.0,
+  "needed_approval": 1.0,
   "average_tokens": 15000,
   "average_seconds": 30
 }

@@ -53,14 +53,14 @@ def main() -> None:
     print(f"The knowledge base '{KNOWLEDGE_BASE}' is ready.")
 
 
-def with_retries(step) -> None:
-    """Try again for up to 10 minutes, because new Azure access takes time to work."""
-    for attempt in range(1, ATTEMPTS + 1):
+def with_retries(step, attempts: int = ATTEMPTS) -> None:
+    """Try again every minute, because new Azure access takes time to work."""
+    for attempt in range(1, attempts + 1):
         try:
             return step()
         except (HttpResponseError, IngestionError) as error:
             waiting_for_access = isinstance(error, IngestionError) or error.status_code in (401, 403)
-            if not waiting_for_access or attempt == ATTEMPTS:
+            if not waiting_for_access or attempt == attempts:
                 raise
             print(f"Access may not be ready yet. Trying again in {WAIT_SECONDS} seconds.")
             time.sleep(WAIT_SECONDS)

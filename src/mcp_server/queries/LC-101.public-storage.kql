@@ -1,0 +1,6 @@
+// public-storage: storage accounts that allow public access, and their anonymous requests in 7 days.
+Events
+| where Time > Now - 7d and Event in ("PublicAccessOn", "AnonymousRead")
+| summarize PublicAccess = countif(Event == "PublicAccessOn"), AnonymousRequests = countif(Event == "AnonymousRead") by Resource
+| where PublicAccess > 0
+| project Resource, AnonymousRequests

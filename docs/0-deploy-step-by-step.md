@@ -13,7 +13,9 @@ You need:
 - Python 3.11 or later. The one that comes with macOS is older, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/)
 - [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), but only for the `make` commands
 
-You don't need Docker, because Azure builds the container.
+- An app registration, so that the compliance tools know who you are. Make it first, with "Register the app" in [Findings, requests and approvals](2-findings-and-requests.md)
+
+You don't need Docker, because Azure builds the containers.
 
 ## 1. Sign in and choose your settings
 
@@ -26,7 +28,7 @@ az account show --query "{user:user.name, tenant:tenantDefaultDomain, tenantId:t
 
 To use another tenant, run `az login --tenant` with its domain name or ID.
 
-Create your settings file, `.env`. The values in it work as they are. Open it if you want another region or name.
+Create your settings file, `.env`. Open it and fill in `TOOLS_APP_ID`, the client ID of your app registration. The other values work as they are, unless you want another region or name.
 
 ```
 make settings
@@ -36,6 +38,12 @@ Load the settings into this window.
 
 ```
 set -a; source .env; set +a
+```
+
+Check that you can get a token for your app registration. This prints the time it ends. If it fails, or if you don't have both roles yet, nothing in stage 2 will work.
+
+```
+az account get-access-token --scope "api://$TOOLS_APP_ID/.default" --query expiresOn --output tsv
 ```
 
 ## 2. Install the Python packages
@@ -73,7 +81,7 @@ az group create --name "$AZURE_RESOURCE_GROUP" --location "$AZURE_LOCATION" --ta
 
 ## 5. Create the Azure resources
 
-`infra/main.bicep` describes everything: the Foundry account, project and models, search, storage, the container registry, tracing, and who may use what. Put its settings in one place first.
+`infra/main.bicep` describes everything: the Foundry account, project and models, search, storage, the container registry, tracing, what the MCP server needs, and who may use what. Put its settings in one place first.
 
 ```
 PARAMETERS=(
@@ -130,13 +138,28 @@ This uploads the files in `data/` to two storage containers, `shared` and `restr
 
 New access can take up to 10 minutes to work, so the script tries again if Azure refuses it at first.
 
-## 9. Build the agent's container
+## 9. Build the containers, and start the MCP server
 
-Azure builds the image from `src/agent` and keeps it in your registry. Each build gets a new tag.
+Azure builds two images and keeps them in your registry. Each build gets a new tag.
 
 ```
-IMAGE="agent:$(date -u +%Y%m%d%H%M%S)"
-az acr build --registry "$REGISTRY" --image "$IMAGE" --platform linux/amd64 src/agent
+TAG="$(date -u +%Y%m%d%H%M%S)"
+az acr build --registry "$REGISTRY" --image "tools:$TAG" --platform linux/amd64 src/mcp_server
+az acr build --registry "$REGISTRY" --image "agent:$TAG" --platform linux/amd64 src/agent
+```
+
+The first image is the MCP server, which holds the compliance tools. Start it on Azure Container Apps, and save its address.
+
+```
+az deployment group create --name mcp-server --resource-group "$AZURE_RESOURCE_GROUP" --template-file infra/mcp-server.bicep --parameters "location=$AZURE_LOCATION" "image=tools:$TAG" "toolsAppId=$TOOLS_APP_ID" --output none
+echo "TOOLS_URL=$(az deployment group show --name mcp-server --resource-group "$AZURE_RESOURCE_GROUP" --query 'properties.outputs.*.value | [0]' --output tsv)" >> .env
+set -a; source .env; set +a
+```
+
+Anyone can reach that address, but the server refuses every call without a valid token. This should print `401`:
+
+```
+curl --silent --output /dev/null --write-out "%{http_code}\n" "$TOOLS_URL/requests"
 ```
 
 ## 10. Publish the agent to Foundry
@@ -144,7 +167,7 @@ az acr build --registry "$REGISTRY" --image "$IMAGE" --platform linux/amd64 src/
 This tells Foundry to run your image as a hosted agent, and waits until it is running. Foundry gives the agent its own Entra identity, and the script saves the ID in `.env`.
 
 ```
-.venv/bin/python scripts/publish_agent.py "$REGISTRY.azurecr.io/$IMAGE"
+.venv/bin/python scripts/publish_agent.py "$REGISTRY.azurecr.io/agent:$TAG"
 set -a; source .env; set +a
 ```
 
@@ -157,13 +180,31 @@ az role assignment create --role "Search Index Data Reader" --scope "$SEARCH_ID"
 az role assignment create --role "Monitoring Metrics Publisher" --scope "$INSIGHTS_ID" --assignee-object-id "$AGENT_PRINCIPAL_ID" --assignee-principal-type ServicePrincipal --output none
 ```
 
-`make deploy` ends with one more check: whether a policy limits where Foundry can connect. Nothing in this stage depends on it, but the tools in stage 2 will.
+## 12. Check that Foundry may call the MCP server
+
+Some organizations limit where Foundry can connect. If this prints `true`, the agent may not reach the server until its address is allowed. Nothing, or `false`, means that there is no limit.
+
+```
+az cognitiveservices account list --resource-group "$AZURE_RESOURCE_GROUP" --query "[].properties.restrictOutboundNetworkAccess" --output tsv
+```
+
+## 13. Load the findings and logs
+
+This fills the compliance table with made-up findings and one made-up request, and sends made-up log rows. It clears earlier requests and approvals.
+
+```
+.venv/bin/python scripts/load_compliance_data.py
+```
+
+Azure can need up to 30 minutes before it accepts the log rows the first time. The script keeps trying.
 
 ## Look at the result
 
 In the [Azure portal](https://portal.azure.com), open your resource group.
 
 - **Storage account:** the containers `shared` and `restricted` hold the guides.
+- **Storage browser > Tables:** the table `compliance` holds the findings and requests.
+- **Container app:** `tools-...` is the MCP server.
 - **Search service:** under **Agentic retrieval**, you should see two knowledge sources and the knowledge base `compliance-guides`.
 
 In the [Foundry portal](https://ai.azure.com), open the project `agents`. Your agent is under **Build > Agents**.

@@ -22,11 +22,12 @@ from openai import OpenAIError
 FOLDER = Path(__file__).parent
 ROOT = FOLDER.parent
 RESULTS = FOLDER / "results"
-sys.path.insert(0, str(ROOT / "src" / "client"))
+sys.path[:0] = [str(ROOT / "src" / "client"), str(ROOT / "scripts")]
 
 import judge  # noqa: E402
 from chat import Conversation  # noqa: E402
 from checks import run_checks  # noqa: E402
+from load_compliance_data import load_table  # noqa: E402
 from report import print_report  # noqa: E402
 from sign_in import my_credential  # noqa: E402
 from switch import PEOPLE, SwitchError, current_person, switch_to  # noqa: E402
@@ -81,6 +82,8 @@ def record(times: int) -> Path:
     version = agent_version()
     before = current_person()
     attempts = []
+    print("Loading the original findings. This clears all requests and approvals, now and at the end.")
+    load_table()
     try:
         for person in PEOPLE:
             jobs = [case for case in cases if person in case["ask_as"] for _ in range(times)]
@@ -93,6 +96,7 @@ def record(times: int) -> Path:
                         print(f"  {number} of {len(jobs)}")
     finally:
         switch_to(before, wait=False)
+        load_table()
 
     RESULTS.mkdir(exist_ok=True)
     file = RESULTS / f"{datetime.now(timezone.utc):%Y%m%d-%H%M%S}-version-{version}.json"
@@ -104,7 +108,7 @@ def ask(case: dict, person: str) -> dict:
     """Have one conversation, and keep what the checks need."""
     attempt = {
         "id": case["id"], "person": person, "answers": [], "answer": "",
-        "tools": [], "passages": [], "tokens": 0, "seconds": 0.0, "error": None, "trace_id": None,
+        "tools": [], "passages": [], "results": [], "tokens": 0, "seconds": 0.0, "error": None, "trace_id": None,
     }  # fmt: skip
     started = time.monotonic()
     try:
@@ -114,11 +118,16 @@ def ask(case: dict, person: str) -> dict:
             response = conversation.send(question)
             attempt["answers"].append(response.output_text)
             attempt["tokens"] += response.usage.total_tokens if response.usage else 0
+            names = {}
             for item in response.output:
                 if item.type == "function_call":
                     attempt["tools"].append(item.name)
+                    names[item.call_id] = item.name
                 elif item.type == "function_call_output":
-                    attempt["passages"] += read_passages(item.output)
+                    if names.get(item.call_id) == "search_guides":
+                        attempt["passages"] += read_passages(item.output)
+                    else:
+                        attempt["results"].append(item.output)
         attempt["answer"] = attempt["answers"][-1]
     except (OpenAIError, RuntimeError) as error:
         attempt["error"] = str(error)

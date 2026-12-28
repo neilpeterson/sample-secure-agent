@@ -4,7 +4,7 @@ It scores answers that run.py has already recorded, so it never needs a user's
 token. It answers two questions about each one:
 
   correct   does the answer do what the expected answer describes?
-  grounded  does every claim come from the passages that the agent found?
+  grounded  does every claim come from what the agent found, in guides and tool results?
 """
 
 import hashlib
@@ -66,7 +66,8 @@ def make_item(key: str, attempt: dict, case: dict) -> dict:
         "conversation": "\n\n".join(turns[:-1]),
         "answer": attempt["answer"],
         "expected": case["expected"],
-        "passages": "\n\n".join(passage["text"] for passage in attempt["passages"]) or "Nothing was found.",
+        "passages": "\n\n".join([passage["text"] for passage in attempt["passages"]] + attempt.get("results", []))
+        or "Nothing was found.",
     }
 
 

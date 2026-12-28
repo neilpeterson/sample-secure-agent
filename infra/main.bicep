@@ -5,7 +5,10 @@
 //   2. Foundry     the account, two models and the project the agent runs in
 //   3. Documents   storage, and the search service behind Foundry IQ
 //   4. Container   the registry that holds the agent's image
-//   5. Access      who may do what
+//   5. Tools       what the MCP server uses: a table, the made-up logs and a place to run
+//   6. Access      who may do what
+//
+// The MCP server itself is in mcp-server.bicep, because its image has to be built first.
 
 @description('Region for every resource.')
 param location string = resourceGroup().location
@@ -137,6 +140,15 @@ resource storage 'Microsoft.Storage/storageAccounts@2025-06-01' = {
       }
     ]
   }
+
+  // Findings, requests, approvals and changes.
+  resource tables 'tableServices' = {
+    name: 'default'
+
+    resource compliance 'tables' = {
+      name: 'compliance'
+    }
+  }
 }
 
 resource search 'Microsoft.Search/searchServices@2025-05-01' = {
@@ -165,7 +177,78 @@ resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
   }
 }
 
-// ---------------------------------------------------------------- 5. Access
+// ----------------------------------------------------------------- 5. Tools
+
+// The made-up logs of the made-up services. They have their own workspace, so
+// that the MCP server can read them without being able to read the traces.
+resource serviceLogs 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
+  name: 'log-services-${suffix}'
+  location: location
+  properties: {
+    sku: { name: 'PerGB2018' }
+    retentionInDays: 30
+  }
+
+  resource events 'tables' = {
+    name: 'ServiceEvents_CL'
+    properties: {
+      schema: {
+        name: 'ServiceEvents_CL'
+        columns: eventColumns
+      }
+    }
+  }
+}
+
+var eventColumns = [
+  { name: 'TimeGenerated', type: 'datetime' }
+  { name: 'Loaded', type: 'datetime' }
+  { name: 'Time', type: 'datetime' }
+  { name: 'Service', type: 'string' }
+  { name: 'Resource', type: 'string' }
+  { name: 'Event', type: 'string' }
+  { name: 'Actor', type: 'string' }
+  { name: 'Detail', type: 'string' }
+  { name: 'Value', type: 'long' }
+]
+
+// The address that accepts log rows, and the rule for where they go.
+resource serviceLogsRule 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
+  name: 'dcr-services-${suffix}'
+  location: location
+  kind: 'Direct'
+  properties: {
+    streamDeclarations: {
+      'Custom-ServiceEvents_CL': { columns: eventColumns }
+    }
+    destinations: {
+      logAnalytics: [{ name: 'services', workspaceResourceId: serviceLogs.id }]
+    }
+    dataFlows: [
+      {
+        streams: ['Custom-ServiceEvents_CL']
+        destinations: ['services']
+        transformKql: 'source'
+        outputStream: 'Custom-ServiceEvents_CL'
+      }
+    ]
+  }
+  dependsOn: [serviceLogs::events]
+}
+
+// The MCP server's own identity, and the place where its container runs.
+resource toolsIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' = {
+  name: 'id-tools-${suffix}'
+  location: location
+}
+
+resource toolsEnvironment 'Microsoft.App/managedEnvironments@2025-01-01' = {
+  name: 'cae-${suffix}'
+  location: location
+  properties: {}
+}
+
+// ---------------------------------------------------------------- 6. Access
 //
 // The agent's own identity isn't here, because it exists only after the agent
 // is published. deploy.ps1 gives it access as its last step.
@@ -182,6 +265,7 @@ var roles = {
   searchContributor: '7ca78c08-252a-4471-8644-bb5ff32d4ba0'
   searchDataContributor: '8ebe5a00-799e-43f5-93ac-243d3dce84a7'
   searchDataReader: '1407120a-92aa-4202-b7e9-c0e197c71c8f'
+  tableContributor: '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
 }
 
 // The deployer publishes the agent.
@@ -280,6 +364,67 @@ resource projectWritesTraces 'Microsoft.Authorization/roleAssignments@2022-04-01
   }
 }
 
+// The MCP server pulls its image, reads the made-up logs, keeps the compliance
+// table and writes traces. It has no access to the documents or the traces.
+resource toolsPullImage 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: registry
+  name: guid(registry.id, toolsIdentity.id, roles.acrPull)
+  properties: {
+    principalId: toolsIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.acrPull)
+  }
+}
+
+resource toolsReadServiceLogs 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: serviceLogs
+  name: guid(serviceLogs.id, toolsIdentity.id, roles.logReader)
+  properties: {
+    principalId: toolsIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.logReader)
+  }
+}
+
+resource toolsKeepTable 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: storage::tables::compliance
+  name: guid(storage::tables::compliance.id, toolsIdentity.id, roles.tableContributor)
+  properties: {
+    principalId: toolsIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.tableContributor)
+  }
+}
+
+resource toolsWriteTraces 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: insights
+  name: guid(insights.id, toolsIdentity.id, roles.metricsPublisher)
+  properties: {
+    principalId: toolsIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.metricsPublisher)
+  }
+}
+
+// The deployer loads the made-up findings and logs, and plays the made-up approver.
+resource deployerLoadsTable 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: storage::tables::compliance
+  name: guid(storage::tables::compliance.id, deployerId, roles.tableContributor)
+  properties: {
+    principalId: deployerId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.tableContributor)
+  }
+}
+
+resource deployerSendsServiceLogs 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: serviceLogsRule
+  name: guid(serviceLogsRule.id, deployerId, roles.metricsPublisher)
+  properties: {
+    principalId: deployerId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.metricsPublisher)
+  }
+}
+
 // ---------------------------------------------------------------- Results
 // deploy.ps1 saves these in .env under the same names.
 
@@ -293,3 +438,6 @@ output STORAGE_ID string = storage.id
 output REGISTRY string = registry.name
 output INSIGHTS_ID string = insights.id
 output WORKSPACE_ID string = workspace.properties.customerId
+output TABLE_ENDPOINT string = storage.properties.primaryEndpoints.table
+output SERVICE_LOGS_ENDPOINT string = serviceLogsRule.properties.endpoints.logsIngestion
+output SERVICE_LOGS_RULE_ID string = serviceLogsRule.properties.immutableId

@@ -1,0 +1,5 @@
+// silent-services: resources that sent no logs in 24 hours, and when each last sent any.
+Events
+| where Event == "LogReceived"
+| summarize LastLog = max(Time) by Resource
+| where LastLog < Now - 24h

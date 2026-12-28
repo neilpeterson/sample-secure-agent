@@ -6,7 +6,7 @@ Larkfield Systems, a made-up company, runs its software in Azure. Every service 
 
 ## The agent
 
-Engineers ask the agent a question in plain words, such as "Why is my service failing this control, and how do I fix it?" The agent finds the right guide, explains the cause and gives the steps, with the name of the guide it used. Later it will also look up a service's findings, run the saved query, and request an exception or a fix.
+Engineers ask the agent a question in plain words, such as "Why is my service failing this control, and how do I fix it?" The agent finds the right guide, explains the cause and gives the steps, with the name of the guide it used. It also looks up a service's findings, runs the saved query, and requests an exception or a fix. A person decides on each request, outside the chat.
 
 It is a small Python program built with Microsoft Agent Framework. It runs in a container that Microsoft Foundry hosts, and you talk to it from a command line.
 
@@ -17,7 +17,7 @@ The project is built in five stages.
 | Stage | What it adds | Guide |
 | --- | --- | --- |
 | **1. Ask the agent** | **Answers from the guides, with sources** | [docs/1-ask-the-agent.md](docs/1-ask-the-agent.md) |
-| 2. Findings, requests and approvals | An MCP server with the compliance database and saved queries | Not built yet |
+| **2. Findings, requests and approvals** | **An MCP server with the compliance database and saved queries** | [docs/2-findings-and-requests.md](docs/2-findings-and-requests.md) |
 | 3. Memory | Remembers your preferences, and lets you see and delete them | Not built yet |
 | **4. Traces** | **A guide to following one conversation from start to end** | [docs/4-read-a-trace.md](docs/4-read-a-trace.md) |
 | **5. Evaluations** | **Scores for how good, accurate and safe the agent is, on every version** | [docs/5-evaluate.md](docs/5-evaluate.md) |
@@ -26,7 +26,7 @@ Stages 4 and 5 came early, so that every later stage can be followed and measure
 
 ## Start here
 
-You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. The Python that comes with macOS is too old, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/). You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer.
+You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. The Python that comes with macOS is too old, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/). You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer. You also need to be allowed to register an app in Entra. Do that first, with "Register the app" in [the guide for stage 2](docs/2-findings-and-requests.md), and put its ID in `.env` after `make settings`.
 
 ```
 az login
@@ -38,20 +38,22 @@ make chat
 
 [Deploy, step by step](docs/0-deploy-step-by-step.md) explains what `make deploy` does, with every command.
 
-The search service costs money for as long as it exists, even when nobody uses it. Run `make destroy` when you are done.
+The search service and the MCP server cost money for as long as they exist, even when nobody uses them. Run `make destroy` when you are done.
 
 ## Find your way around
 
 | Folder | What is in it |
 | --- | --- |
 | `docs/` | How to deploy, how it works, and one short guide for each stage |
-| `src/agent/` | The agent: its instructions, its search tool, and the check on who is asking |
-| `src/client/` | The command-line chat, and the switch between the two people you play |
+| `src/agent/` | The agent: its instructions, its tools, and the check on who is asking |
+| `src/mcp_server/` | The MCP server: the four compliance tools, the approval check and the saved queries |
+| `src/client/` | The command-line chat, the approve command, and the switch between the two people you play |
+| `data/` | The made-up findings and logs |
 | `data/shared/` | How compliance works, and the guides that every engineer can read |
 | `data/restricted/` | The guides that only the security team can read |
 | `infra/` | Everything in Azure, as Bicep |
 | `scripts/` | What `make` runs to deploy, reset and destroy |
-| `tests/` | Proof that the restricted guides stay hidden, and that traces hold no user token |
+| `tests/` | Proof that the restricted guides stay hidden, that changes need an approval, and that traces hold no user token |
 | `evals/` | The questions, attacks and limits that score each version |
 
 ## Commands
@@ -65,9 +67,11 @@ The search service costs money for as long as it exists, even when nobody uses i
 | `make chat` | Chats with the agent. |
 | `make play-engineer` | Takes away your access to the restricted guides, so that you see what an engineer sees. |
 | `make play-security` | Gives you that access back. |
-| `make test` | Runs the tests against your deployment. |
-| `make evaluate` | Scores the agent, and compares it with the version before. |
+| `make approve` | Lets you decide on other people's requests, as an approver. |
+| `make made-up-approval` | Has a made-up approver approve your own requests. |
+| `make test` | Runs the tests against your deployment. Clears all requests. |
+| `make evaluate` | Scores the agent, and compares it with the version before. Clears all requests. |
 | `make score` | Scores the latest answers again, without asking the agent. |
 | `make review` | Lets you mark a sample of answers, to check the judge. |
-| `make reset` | Loads the documents again, as the security team. Run it after you change a file in `data/`. |
+| `make reset` | Loads the documents, findings and logs again, as the security team, and clears all requests. Run it after you change a file in `data/`. |
 | `make destroy` | Deletes everything, after asking you. |

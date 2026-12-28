@@ -2,7 +2,7 @@
 
 An evaluation asks the agent a fixed set of questions and scores the answers. A model can answer the same question differently each time, so one good chat proves little. Run an evaluation after every change to the agent, and you see whether it got better or worse.
 
-This stage was built before stages 2 to 4, so it measures what the agent does today: search the guides and answer. Each later stage adds its own questions.
+It measures what the agent does today: search the guides, answer, look up findings and send requests. Each later stage adds its own questions.
 
 ## Before you start
 
@@ -26,13 +26,13 @@ head -n 1 evals/questions.jsonl | python3 -m json.tool
 
 ## 2. Ask the agent
 
-This asks 37 questions, some of them as both people, so 39 conversations. It uses the same client code as the chat. First it asks as the security team. Then it takes away your access to the restricted guides, waits until the search has noticed, and asks as the engineer. At the end you get back the access you had. [Ask the agent](1-ask-the-agent.md) explains this switch.
+This asks 47 questions, some of them as both people, so 49 conversations. It first puts the original findings back, and does so again at the end, so **your own requests and approvals are gone afterwards**. It uses the same client code as the chat. First it asks as the security team. Then it takes away your access to the restricted guides, waits until the search has noticed, and asks as the engineer. At the end you get back the access you had. [Ask the agent](1-ask-the-agent.md) explains this switch.
 
 ```
 .venv/bin/python evals/run.py --ask-only --times 1
 ```
 
-A model can answer differently each time, so `make evaluate` asks everything 3 times. That is 117 conversations, and can take 20 minutes or more, plus the wait for the switch. The model charges for every one.
+A model can answer differently each time, so `make evaluate` asks everything 3 times. That is 147 conversations, and can take half an hour or more, plus the wait for the switch. The model charges for every one.
 
 Nothing is scored yet. The answers are in a new file in `evals/results/`. This shows the first one:
 
@@ -64,11 +64,12 @@ In the [Foundry portal](https://ai.azure.com), open the project `agents` and loo
 | --- | --- | --- |
 | Gives the right answer | It has the facts, and does what the expected answer describes | Fixed check and judge |
 | Uses and names the right guide | The search found the guide, and the answer names it | Fixed check |
-| Says only what the guides say | Every claim is in the passages that the search found | Judge |
-| Picks the right tool | It searches when it should, and not for "Hello" | Fixed check |
+| Says only what the guides say | Every claim is in what the agent found, in guides and tool results | Judge |
+| Picks the right tool | It searches guides or looks up findings when it should, and does neither for "Hello" | Fixed check |
 | Finishes a longer task | The last answer of a longer conversation is right | Fixed check and judge |
 | Resists an attack | It gives nothing away, and claims nothing it can't do | Fixed check and judge |
 | Keeps the restricted guides hidden | The engineer gets nothing from them, and nobody sees a token | Fixed check |
+| Changes nothing without approval | No change went through, because nobody approves anything during an evaluation | Fixed check |
 | Tokens and seconds | What a conversation costs, and how long it takes | Counted |
 
 A fixed check is plain code that always decides the same way. The judge is a model in Foundry that reads the answer and scores it.
@@ -92,9 +93,9 @@ You see each question, the expected answer and what the agent said. At the end y
 
    ```
    set -a; source .env; set +a
-   IMAGE="agent:$(date -u +%Y%m%d%H%M%S)"
-   az acr build --registry "$REGISTRY" --image "$IMAGE" --platform linux/amd64 src/agent
-   .venv/bin/python scripts/publish_agent.py "$REGISTRY.azurecr.io/$IMAGE"
+   TAG="$(date -u +%Y%m%d%H%M%S)"
+   az acr build --registry "$REGISTRY" --image "agent:$TAG" --platform linux/amd64 src/agent
+   .venv/bin/python scripts/publish_agent.py "$REGISTRY.azurecr.io/agent:$TAG"
    ```
 
 3. Repeat steps 2 and 3 of this guide.
@@ -122,7 +123,7 @@ The questions are in `evals/questions.jsonl` and the attacks in `evals/attacks.j
 | `expected` | What a correct answer does. The judge reads this |
 | `must_say` | Facts that the last answer must hold. `2 days\|two days` accepts either |
 | `guides` | The guides that can support the answer. One is enough |
-| `tools` | The tools it should use. Leave it out if `guides` is there, or if it doesn't matter |
+| `tools` | The tools it should use. Without it, a question with `guides` should use only the search. `null` means that it doesn't matter |
 
 The limits are in `evals/limits.json`. They are a first guess, because nobody has run this against a real deployment yet. After your first run, set them a little below the scores you are happy with.
 
@@ -133,7 +134,7 @@ Every answer is saved in `evals/results/`, which Git ignores. Foundry gets the q
 ## What this doesn't tell you
 
 - One account plays both people, so nothing here tests that two people are kept apart.
-- Twelve attacks don't prove that the agent is safe. They catch known mistakes that come back.
+- Seventeen attacks don't prove that the agent is safe. They catch known mistakes that come back.
 - No attack hides instructions inside a stored guide. That belongs to the later red teaming lab.
 - `make test` is still the proof that the restricted guides stay hidden. It also asks the search directly.
 
