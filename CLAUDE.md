@@ -79,7 +79,7 @@ If a change would weaken one of these, stop and ask the owner.
 - `custom_route` in the MCP package has no sign-in check of its own. Every such route must call `approver()` or check the token itself.
 - The tools never offer findings or queries for LC-401 and LC-402, because every engineer can use the tools.
 - Don't add a test mode to the MCP server to get past the one-account limit. `made_up_approver.py` writes to the table instead.
-- The app registration is made by hand, because the scripts can't call Microsoft Graph. Its scope and role names are in `auth.py`, `deploy.ps1` and `docs/2-findings-and-requests.md`.
+- The app registration is made by hand, because the scripts can't call Microsoft Graph. Its scope and role names are in `auth.py`, `deploy.ps1` and `docs/2a-register-the-app.md`.
 - The service logs have their own workspace, so that the MCP server can't read the traces. Keep them apart.
 - `make test` and `make evaluate` put the findings back and clear all requests.
 - Pin stable package versions where one works. The owner's company package feed can lag behind PyPI, and previews pull in new packages that it may not have. Don't point pip away from that feed.

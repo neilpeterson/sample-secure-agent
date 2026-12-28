@@ -42,7 +42,7 @@ The project is built in five stages.
 | Stage | What it adds | Guide |
 | --- | --- | --- |
 | **1. Ask the agent** | **Answers from the guides, with sources** | [docs/1-ask-the-agent.md](docs/1-ask-the-agent.md) |
-| **2. Findings, requests and approvals** | **An MCP server with the compliance database and saved queries** | [docs/2-findings-and-requests.md](docs/2-findings-and-requests.md) |
+| **2. Findings, requests and approvals** | **An MCP server with the compliance database and saved queries** | [docs/2a-register-the-app.md](docs/2a-register-the-app.md), then [docs/2-findings-and-requests.md](docs/2-findings-and-requests.md) |
 | 3. Memory | Remembers your preferences, and lets you see and delete them | Not built yet |
 | **4. Traces** | **A guide to following one conversation from start to end** | [docs/4-read-a-trace.md](docs/4-read-a-trace.md) |
 | **5. Evaluations** | **Scores for how good, accurate and safe the agent is, on every version** | [docs/5-evaluate.md](docs/5-evaluate.md) |
@@ -51,7 +51,7 @@ Stages 4 and 5 came early, so that every later stage can be followed and measure
 
 ## Start here
 
-You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. The Python that comes with macOS is too old, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/). You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer. You also need to be allowed to register an app in Entra. Do that first, with "Register the app" in [the guide for stage 2](docs/2-findings-and-requests.md), and put its ID in `.env` after `make settings`.
+You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. The Python that comes with macOS is too old, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/). You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer. You also need to be allowed to register an app in Entra. Do that first, with [Register the app](docs/2a-register-the-app.md), and put its ID in `.env` after `make settings`.
 
 ```
 az login
