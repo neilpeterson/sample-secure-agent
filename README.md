@@ -20,9 +20,9 @@ The project is built in five stages.
 | 2. Findings, requests and approvals | An MCP server with the compliance database and saved queries | Not built yet |
 | 3. Memory | Remembers your preferences, and lets you see and delete them | Not built yet |
 | 4. Traces | A guide to following one conversation from start to end | Not built yet |
-| 5. Evaluations | Scores for how good, accurate and safe the agent is, on every version | Not built yet |
+| **5. Evaluations** | **Scores for how good, accurate and safe the agent is, on every version** | [docs/5-evaluate.md](docs/5-evaluate.md) |
 
-Stage 5 measures the agent with a fixed set of questions, asked as each kind of user. It scores four things: whether the answer is right and comes from the right guide, whether the agent picked the right tool, whether it finished the task, and whether it held up against attacks. Each new version is compared with the last one, so a change that makes the agent worse shows up before anyone uses it.
+Stage 5 came second, so that every later stage can be measured from the start. It asks a fixed set of questions as each kind of user. It scores whether the answer is right and comes from the right guide, whether the agent picked the right tool, whether it finished the task, and whether it held up against attacks. Each run is compared with the version before, so a change that makes the agent worse shows up before anyone uses it.
 
 ## Start here
 
@@ -57,6 +57,7 @@ The search service costs money for as long as it exists, even when nobody uses i
 | `infra/` | Everything in Azure, as Bicep |
 | `scripts/` | What `make` runs to deploy, reset and destroy |
 | `tests/` | Proof that the restricted guides stay hidden |
+| `evals/` | The questions, attacks and limits that score each version |
 
 ## Commands
 
@@ -70,5 +71,8 @@ The search service costs money for as long as it exists, even when nobody uses i
 | `make chat` | Chats with the agent as yourself. |
 | `make chat-engineer` | Chats with the agent as the test user. |
 | `make test` | Runs the tests against your deployment. |
+| `make evaluate` | Scores the agent, and compares it with the version before. |
+| `make score` | Scores the latest answers again, without asking the agent. |
+| `make review` | Lets you mark a sample of answers, to check the judge. |
 | `make reset` | Loads the documents again. Run it after you change a file in `data/`. |
 | `make destroy` | Deletes everything, after asking you. |

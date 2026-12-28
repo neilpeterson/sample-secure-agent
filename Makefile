@@ -2,9 +2,11 @@
 
 PYTHON := .venv/bin/python
 ENGINEER_FOLDER := $(HOME)/.azure-larkfield-engineer
+# How often "make evaluate" asks each question.
+TIMES := 3
 
 .DEFAULT_GOAL := help
-.PHONY: help settings check deploy login-engineer chat chat-engineer test reset destroy
+.PHONY: help settings check deploy login-engineer chat chat-engineer test evaluate score review reset destroy
 
 help: ## Show this list
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-16s %s\n", $$1, $$2 }' Makefile
@@ -31,6 +33,15 @@ chat-engineer: ## Chat with the agent as the test user
 
 test: ## Prove that the restricted guides stay hidden
 	@$(PYTHON) -m pytest tests
+
+evaluate: ## Score the agent, and compare it with the version before
+	@$(PYTHON) evals/run.py --times $(TIMES)
+
+score: ## Score the latest answers again, without asking the agent
+	@$(PYTHON) evals/run.py --score-only
+
+review: ## Mark a sample of answers yourself, to check the judge
+	@$(PYTHON) evals/review.py
 
 reset: ## Load the original documents again
 	@pwsh -NoProfile -File scripts/reset.ps1
