@@ -26,7 +26,7 @@ Stages 4 and 5 came early, so that every later stage can be followed and measure
 
 ## Start here
 
-You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer.
+You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. The Python that comes with macOS is too old, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/). You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer.
 
 ```
 az login

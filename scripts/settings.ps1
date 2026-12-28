@@ -31,6 +31,22 @@ function Invoke-Az {
     if ($output) { return $output | ConvertFrom-Json }
 }
 
+function Test-PythonVersion([string]$Command) {
+    # Is this a Python that works, and is it 3.11 or later?
+    if (-not (Get-Command $Command -ErrorAction Ignore)) { return $false }
+    & $Command -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>$null
+    return $LASTEXITCODE -eq 0
+}
+
+function Find-Python {
+    # Keep the one in .venv if it is new enough. The python3 that comes with macOS
+    # is too old, so look for newer ones by name first.
+    foreach ($command in $Python, 'python3.13', 'python3.12', 'python3.11', 'python3.14', 'python3') {
+        if (Test-PythonVersion $command) { return $command }
+    }
+    throw 'This project needs Python 3.11 or later, and the python3 that comes with macOS is older. Run "brew install python@3.13", or get it from python.org. Then run this again.'
+}
+
 function Invoke-Python {
     # Runs a Python script and stops on an error.
     & $Python @args

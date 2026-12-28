@@ -12,6 +12,10 @@ $group = $settings.AZURE_RESOURCE_GROUP
 
 # ------------------------------------------------------------------ Checks
 
+Write-Step 'Checking Python'
+$foundPython = Find-Python
+Write-Host "Using $foundPython."
+
 Write-Step 'Checking your sign-in'
 $account = Invoke-Az account show
 Write-Host "Signed in as: $($account.user.name)"
@@ -86,7 +90,11 @@ foreach ($output in $deployment.properties.outputs.PSObject.Properties) {
 $settings = Read-Settings
 
 Write-Step 'Installing the Python packages in .venv'
-if (-not (Test-Path $Python)) { python3 -m venv "$RepoRoot/.venv" }
+if (-not (Test-PythonVersion $Python)) {
+    # There is no .venv yet, or an older Python made it.
+    & $foundPython -m venv --clear "$RepoRoot/.venv"
+    if ($LASTEXITCODE -ne 0) { throw 'Python could not create the .venv folder.' }
+}
 Invoke-Python -m pip install --quiet --requirement "$RepoRoot/requirements.txt"
 
 Write-Step 'Giving you access to the restricted guides'

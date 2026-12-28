@@ -9,7 +9,8 @@ You can use it in two ways: read it and then run `make deploy`, or run the comma
 You need:
 
 - An Azure subscription where you are Owner
-- The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later
+- The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos)
+- Python 3.11 or later. The one that comes with macOS is older, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/)
 - [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), but only for the `make` commands
 
 You don't need Docker, because Azure builds the container.
@@ -100,10 +101,10 @@ set -a; source .env; set +a
 
 ## 6. Install the Python packages
 
-The scripts, the client and the tests share one Python environment, in `.venv`.
+The scripts, the client and the tests share one Python environment, in `.venv`. Use the name of the Python that you have, 3.11 or later. Plain `python3` is often the older one that comes with macOS.
 
 ```
-python3 -m venv .venv
+python3.13 -m venv --clear .venv
 .venv/bin/python -m pip install --quiet --requirement requirements.txt
 ```
 

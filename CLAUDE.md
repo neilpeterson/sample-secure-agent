@@ -6,7 +6,7 @@ A small agent on Microsoft Foundry, built to learn and demonstrate agent securit
 
 The project is built one stage at a time. Each stage is one pull request with its own guide and test. Don't start the next stage until the owner asks.
 
-1. **Ask the agent:** built. It has not been confirmed in a real Azure deployment yet.
+1. **Ask the agent:** built. The Bicep has deployed in Azure. The steps after it, and the agent itself, have not been confirmed yet.
 2. **Findings, requests and approvals:** an MCP server on Container Apps, with the tools `list_findings`, `run_saved_query`, `request_change` and `apply_change`.
 3. **Memory:** Foundry memory, which each user can list and delete.
 4. **Traces:** built, with stage 5, before stages 2 and 3. It has not run in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
@@ -66,6 +66,7 @@ If a change would weaken one of these, stop and ask the owner.
 - The names `shared` and `restricted` appear in the Bicep, `load_documents.py`, `switch.py` and the test. `compliance-guides` appears in `load_documents.py` and `switch.py`. Change them together.
 - Don't put your role on `restricted` in the Bicep, or on the whole storage account. Then you could no longer play the engineer.
 - Each restricted guide has a made-up reference, such as `COBALT-HERON-41`, that the test looks for. Never write it in another file in `data/` or in the agent's instructions.
+- The Python that comes with macOS is too old. `Find-Python` in `settings.ps1` looks for 3.11 or later, so never call plain `python3` in a script.
 - Package versions are pinned because the hosting package is a release candidate. After an upgrade, check again that the token still arrives and still stays out of traces.
 - Each new tool or rule needs its questions and attacks in `evals/`. Say in `expected` what a correct answer does, because the judge has only that to compare with.
 - When the agent gains a tool, check the expected answers that say it can't do something yet.
