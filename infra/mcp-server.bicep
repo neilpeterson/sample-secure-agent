@@ -1,8 +1,8 @@
 // The MCP server, which runs as a container on Azure Container Apps. deploy.ps1
 // deploys this after main.bicep, once the server's image is built.
 
-@description('Region for the server.')
-param location string = resourceGroup().location
+@description('Region where the server runs. It must be the toolsLocation of main.bicep.')
+param toolsLocation string = resourceGroup().location
 
 @description('The image to run, such as tools:20260101120000.')
 param image string
@@ -11,6 +11,7 @@ param image string
 param toolsAppId string
 
 var suffix = uniqueString(resourceGroup().id)
+var toolsSuffix = uniqueString(resourceGroup().id, toolsLocation)
 
 resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' existing = {
   name: 'cr${suffix}'
@@ -33,12 +34,12 @@ resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' 
 }
 
 resource environment 'Microsoft.App/managedEnvironments@2025-01-01' existing = {
-  name: 'cae-${suffix}'
+  name: 'cae-${toolsSuffix}'
 }
 
 resource server 'Microsoft.App/containerApps@2025-01-01' = {
-  name: 'tools-${suffix}'
-  location: location
+  name: 'tools-${toolsSuffix}'
+  location: toolsLocation
   identity: {
     type: 'UserAssigned'
     userAssignedIdentities: { '${identity.id}': {} }

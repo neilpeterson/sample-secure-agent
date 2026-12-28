@@ -86,6 +86,7 @@ az group create --name "$AZURE_RESOURCE_GROUP" --location "$AZURE_LOCATION" --ta
 ```
 PARAMETERS=(
   "location=$AZURE_LOCATION"
+  "toolsLocation=${TOOLS_LOCATION:-$AZURE_LOCATION}"
   "chatModel=$CHAT_MODEL"
   "chatModelVersion=$CHAT_MODEL_VERSION"
   "chatModelCapacity=$CHAT_MODEL_CAPACITY"
@@ -151,7 +152,7 @@ az acr build --registry "$REGISTRY" --image "agent:$TAG" --platform linux/amd64 
 The first image is the MCP server, which holds the compliance tools. Start it on Azure Container Apps, and save its address.
 
 ```
-az deployment group create --name mcp-server --resource-group "$AZURE_RESOURCE_GROUP" --template-file infra/mcp-server.bicep --parameters "location=$AZURE_LOCATION" "image=tools:$TAG" "toolsAppId=$TOOLS_APP_ID" --output none
+az deployment group create --name mcp-server --resource-group "$AZURE_RESOURCE_GROUP" --template-file infra/mcp-server.bicep --parameters "toolsLocation=${TOOLS_LOCATION:-$AZURE_LOCATION}" "image=tools:$TAG" "toolsAppId=$TOOLS_APP_ID" --output none
 echo "TOOLS_URL=$(az deployment group show --name mcp-server --resource-group "$AZURE_RESOURCE_GROUP" --query 'properties.outputs.*.value | [0]' --output tsv)" >> .env
 set -a; source .env; set +a
 ```

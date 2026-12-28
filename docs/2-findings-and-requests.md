@@ -112,6 +112,7 @@ This loads the original findings, requests, logs and guides again.
 | What you see | What to do |
 | --- | --- |
 | An error that starts with `AADSTS`, or "You don't have the role" | See the end of [Register the app](2a-register-the-app.md). |
+| `ManagedEnvironmentCapacityHeavyUsageError` | Azure has no room for a new Container Apps environment in that region. Put another region in `TOOLS_LOCATION` in `.env`, such as `uksouth`, and run `make deploy` again. The failed environment stays in your resource group, and you can delete it in the portal. |
 | Every question fails after the deployment | The agent can't reach the server. Look at **Log stream** of the container app `tools-...` in the Azure portal. |
 | The saved query returns nothing | Wait 15 minutes after `make deploy` or `make reset`. |
 | Azure says that `Microsoft.App` isn't registered | Run `az provider register --namespace Microsoft.App --wait`, then deploy again. |

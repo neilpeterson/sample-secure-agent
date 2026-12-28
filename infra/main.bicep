@@ -10,8 +10,11 @@
 //
 // The MCP server itself is in mcp-server.bicep, because its image has to be built first.
 
-@description('Region for every resource.')
+@description('Region for every resource, except where the MCP server runs.')
 param location string = resourceGroup().location
+
+@description('Region where the MCP server runs. It can differ, because Container Apps has no room in some regions.')
+param toolsLocation string = location
 
 param chatModel string
 param chatModelVersion string
@@ -243,8 +246,10 @@ resource toolsIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11
 }
 
 resource toolsEnvironment 'Microsoft.App/managedEnvironments@2025-01-01' = {
-  name: 'cae-${suffix}'
-  location: location
+  // The region is part of the name, so that a new region gives a new environment. An
+  // environment can't move, and one that failed for lack of room can't be used again.
+  name: 'cae-${uniqueString(resourceGroup().id, toolsLocation)}'
+  location: toolsLocation
   properties: {}
 }
 

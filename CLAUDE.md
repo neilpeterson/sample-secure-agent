@@ -40,7 +40,7 @@ If a change would weaken one of these, stop and ask the owner.
 - Prefer the fewest files and resources that work. Each file has one job and opens with a sentence that says what it is.
 - `make` is the way to run everything. A new command gets a target with a `##` description, a line in the README, and its real work in `scripts/` or `src/`.
 - Model and service addresses are settings, so that a gateway can be put in front later.
-- Default to Sweden Central. Don't add a virtual network, because the owner's Azure policy refuses subnets with default outbound access. Don't use App Service, because the subscription has had no B1 quota.
+- Default to Sweden Central. The MCP server has its own region, `TOOLS_LOCATION`, because Container Apps had no room there on 2026-12-28. Don't add a virtual network, because the owner's Azure policy refuses subnets with default outbound access. Don't use App Service, because the subscription has had no B1 quota.
 
 ## Where things are
 
