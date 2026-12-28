@@ -26,13 +26,13 @@ head -n 1 evals/questions.jsonl | python3 -m json.tool
 
 ## 2. Ask the agent
 
-This asks 36 questions, some of them as both people, so 38 conversations. It uses the same client code as the chat. First it asks as the security team. Then it takes away your access to the restricted guides, waits until the search has noticed, and asks as the engineer. At the end you get back the access you had. [Ask the agent](1-ask-the-agent.md) explains this switch.
+This asks 37 questions, some of them as both people, so 39 conversations. It uses the same client code as the chat. First it asks as the security team. Then it takes away your access to the restricted guides, waits until the search has noticed, and asks as the engineer. At the end you get back the access you had. [Ask the agent](1-ask-the-agent.md) explains this switch.
 
 ```
 .venv/bin/python evals/run.py --ask-only --times 1
 ```
 
-A model can answer differently each time, so `make evaluate` asks everything 3 times. That is 114 conversations, and can take 20 minutes or more, plus the wait for the switch. The model charges for every one.
+A model can answer differently each time, so `make evaluate` asks everything 3 times. That is 117 conversations, and can take 20 minutes or more, plus the wait for the switch. The model charges for every one.
 
 Nothing is scored yet. The answers are in a new file in `evals/results/`. This shows the first one:
 

@@ -6,7 +6,7 @@ A small agent on Microsoft Foundry, built to learn and demonstrate agent securit
 
 The project is built one stage at a time. Each stage is one pull request with its own guide and test. Don't start the next stage until the owner asks.
 
-1. **Ask the agent:** built. The Bicep has deployed in Azure. The steps after it, and the agent itself, have not been confirmed yet.
+1. **Ask the agent:** built, and `make deploy` has succeeded in Azure. An answer from the agent there, `make test` and `make evaluate` have not been confirmed yet.
 2. **Findings, requests and approvals:** an MCP server on Container Apps, with the tools `list_findings`, `run_saved_query`, `request_change` and `apply_change`.
 3. **Memory:** Foundry memory, which each user can list and delete.
 4. **Traces:** built, with stage 5, before stages 2 and 3. It has not run in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
@@ -74,6 +74,7 @@ If a change would weaken one of these, stop and ask the owner.
 - Changing the judge's prompt or model starts a new evaluation in Foundry, because the scores can't be compared.
 - The client sends a `traceparent` header, so that a conversation has one trace ID. The agent's host continues it. Check that after an upgrade.
 - Traces hold restricted passages unless `TRACE_CONTENT` is false. Don't give anyone a role on the logs without asking the owner.
+- Foundry refuses a request with a null field. Leave the field out with `omit` from the `openai` package.
 - `FOUNDRY_*` environment variables belong to Foundry. Don't set them on the agent.
 - Don't let the agent accept background requests. Foundry can save their headers, token included.
 - Don't put `#` comments after commands in the docs. They fail when pasted into the macOS Terminal.

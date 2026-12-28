@@ -9,7 +9,7 @@ import secrets
 from azure.ai.projects import AIProjectClient
 from azure.core.exceptions import ClientAuthenticationError, HttpResponseError
 from dotenv import load_dotenv
-from openai import APIError
+from openai import APIError, omit
 
 from sign_in import my_credential, my_search_token
 from switch import can_read_restricted
@@ -37,7 +37,8 @@ class Conversation:
         # Get a fresh token each time, because they expire after about an hour.
         response = self._agent.responses.create(
             input=question,
-            previous_response_id=self._last_response_id,
+            # Foundry refuses a null here, so leave it out of the first question.
+            previous_response_id=self._last_response_id or omit,
             extra_headers={
                 USER_TOKEN_HEADER: my_search_token(),
                 # The standard header for a trace: version, trace ID, ID of this step, and "record it".
