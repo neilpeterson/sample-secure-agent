@@ -37,7 +37,9 @@ AT_ONCE = 2
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate the agent.")
     parser.add_argument("--times", type=int, default=3, help="how often to ask each question")
-    parser.add_argument("--score-only", action="store_true", help="score the latest recorded answers again")
+    steps = parser.add_mutually_exclusive_group()
+    steps.add_argument("--ask-only", action="store_true", help="ask and save the answers, but don't score them")
+    steps.add_argument("--score-only", action="store_true", help="score the latest recorded answers again")
     options = parser.parse_args()
     if options.times < 1:
         raise SystemExit("TIMES must be 1 or more.")
@@ -45,6 +47,9 @@ def main() -> None:
 
     try:
         file = latest_results() if options.score_only else record(options.times)
+        if options.ask_only:
+            print(f"Saved the answers in {file.relative_to(ROOT)}")
+            return
         run = load(file)
         cases = {case["id"]: case for case in run["cases"]}
         for attempt in run["attempts"]:
