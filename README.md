@@ -41,7 +41,7 @@ make deploy
 make chat
 ```
 
-[Deploy, step by step](docs/0-deploy-step-by-step.md) explains what `make deploy` does, with every command.
+[Deploy, step by step](docs/0-deploy-step-by-step.md) explains what `make deploy` does, with every command. If your organization blocks the sign-in, its last section has the options.
 
 The search service costs money for as long as it exists, even when nobody uses it. Run `make destroy` when you are done.
 

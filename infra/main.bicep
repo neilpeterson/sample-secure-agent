@@ -10,9 +10,6 @@
 @description('Region for every resource.')
 param location string = resourceGroup().location
 
-@description('Object ID of the person who runs the deployment.')
-param deployerId string
-
 @description('Object ID of the test user, who gets the access of an ordinary engineer.')
 param engineerId string
 
@@ -25,6 +22,9 @@ param embeddingModelCapacity int
 param modelSku string
 
 var suffix = uniqueString(resourceGroup().id)
+
+// The person who runs the deployment. Azure knows who that is, so nobody has to look it up.
+var deployerId = deployer().objectId
 
 // The two document containers. Everyone who can use the agent can read what is
 // in 'shared'. Only people with a storage role can read what is in 'restricted'.
@@ -193,7 +193,7 @@ resource engineerUsesAgent 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   scope: project
   name: guid(project.id, engineerId, roles.foundryAgentConsumer)
   properties: {
-    principalId: engineerId
+    principalId: engineerId == deployerId ? fail('The engineer must be a different person from you.') : engineerId
     principalType: 'User'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.foundryAgentConsumer)
   }

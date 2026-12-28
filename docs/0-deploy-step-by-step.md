@@ -17,12 +17,14 @@ You don't need Docker, because Azure builds the container.
 
 ## 1. Sign in and choose your settings
 
-Sign in, and check that the right subscription is shown.
+Sign in, and check that the right tenant and subscription are shown. A tenant is an organization's own directory of people. Use one where you may create users, and later app registrations. A company's main tenant usually doesn't allow that.
 
 ```
 az login
-az account show --query name --output tsv
+az account show --query "{user:user.name, tenant:tenantDefaultDomain, tenantId:tenantId, subscription:name}" --output table
 ```
+
+To use another tenant, run `az login --tenant` with its domain name or ID.
 
 Create your settings file. Then open `.env` and set `ENGINEER_UPN` to the sign-in name of your second user.
 
@@ -30,13 +32,12 @@ Create your settings file. Then open `.env` and set `ENGINEER_UPN` to the sign-i
 make settings
 ```
 
-Load the settings into this window, and look up the two people.
+Load the settings into this window, and look up the engineer. Azure finds out by itself who you are.
 
 ```
 set -a; source .env; set +a
-DEPLOYER_ID=$(az ad signed-in-user show --query id --output tsv)
-ENGINEER_ID=$(az ad user show --id "$ENGINEER_UPN" --query id --output tsv)
-echo "You: $DEPLOYER_ID  Engineer: $ENGINEER_ID"
+ENGINEER_ID=${ENGINEER_ID:-$(az ad user show --id "$ENGINEER_UPN" --query id --output tsv)}
+echo "Engineer: $ENGINEER_ID"
 ```
 
 ## 2. Check the models and quota
@@ -68,7 +69,6 @@ az group create --name "$AZURE_RESOURCE_GROUP" --location "$AZURE_LOCATION" --ta
 ```
 PARAMETERS=(
   "location=$AZURE_LOCATION"
-  "deployerId=$DEPLOYER_ID"
   "engineerId=$ENGINEER_ID"
   "chatModel=$CHAT_MODEL"
   "chatModelVersion=$CHAT_MODEL_VERSION"
@@ -160,3 +160,21 @@ In the [Azure portal](https://portal.azure.com), open your resource group.
 In the [Foundry portal](https://ai.azure.com), open the project `agents`. Your agent is under **Build > Agents**.
 
 Next, [ask the agent something](1-ask-the-agent.md).
+
+## Your organization blocks the sign-in
+
+You may see error `AADSTS530084`, "blocked by conditional access token protection policy". Some organizations accept a sign-in only if it is tied to a device they trust. The normal Azure CLI sign-in on a Mac isn't.
+
+First check the tenant in step 1. If it is your company's main tenant, a test tenant of your own is the better place for this project. If it is the right one, you have two options:
+
+- **Sign in through your Mac's own sign-in service.** This is Microsoft's supported way to tie the sign-in to your device. It is in preview, needs Azure CLI 2.91 or later, and works only on a Mac that your organization manages through its Company Portal app.
+
+  ```
+  az config set core.enable_broker_on_mac=true
+  az account clear
+  az login
+  ```
+
+- **Skip the lookup.** The deployment asks the directory for one thing: the ID of the engineer. Find it in the [Entra admin center](https://entra.microsoft.com) under **Users**, as **Object ID**, and put it in `.env` as `ENGINEER_ID`.
+
+Your organization may block other steps too. The engineer has to sign in on your Mac, and stage 2 needs an app registration. If either isn't allowed, use another tenant.

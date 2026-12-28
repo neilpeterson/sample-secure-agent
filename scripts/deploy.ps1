@@ -13,12 +13,16 @@ $group = $settings.AZURE_RESOURCE_GROUP
 # ------------------------------------------------------------------ Checks
 
 Write-Step 'Checking your sign-in'
-if (-not $settings.ENGINEER_UPN) { throw 'Set ENGINEER_UPN in .env to the sign-in name of your test user.' }
 $account = Invoke-Az account show
-$deployer = Invoke-Az ad signed-in-user show
-$engineer = Invoke-Az ad user show --id $settings.ENGINEER_UPN
-if ($deployer.id -eq $engineer.id) { throw 'ENGINEER_UPN must be a different person from you.' }
+Write-Host "Signed in as: $($account.user.name)"
+Write-Host "Tenant:       $($account.tenantDisplayName) $($account.tenantDefaultDomain) ($($account.tenantId))"
 Write-Host "Subscription: $($account.name)"
+if (-not $settings.ENGINEER_UPN -and -not $settings.ENGINEER_ID) {
+    throw 'Set ENGINEER_UPN in .env to the sign-in name of your test user.'
+}
+if ($settings.ENGINEER_UPN -eq $account.user.name) { throw 'ENGINEER_UPN must be a different person from you.' }
+# This lookup is the only step that needs Microsoft Graph, the directory of people.
+$engineerId = $settings.ENGINEER_ID ? $settings.ENGINEER_ID : (Invoke-Az ad user show --id $settings.ENGINEER_UPN).id
 
 Write-Step "Checking the models in $location"
 $available = Invoke-Az cognitiveservices model list --location $location
@@ -62,8 +66,7 @@ $template = @(
     '--template-file', "$RepoRoot/infra/main.bicep"
     '--parameters'
     "location=$location"
-    "deployerId=$($deployer.id)"
-    "engineerId=$($engineer.id)"
+    "engineerId=$engineerId"
     "chatModel=$($settings.CHAT_MODEL)"
     "chatModelVersion=$($settings.CHAT_MODEL_VERSION)"
     "chatModelCapacity=$($settings.CHAT_MODEL_CAPACITY)"
