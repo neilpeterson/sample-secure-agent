@@ -1,6 +1,6 @@
 # Deletes everything that deploy.ps1 created. It asks first, and it can't be undone.
 #
-#   ./scripts/destroy.ps1
+#   make destroy
 
 . "$PSScriptRoot/settings.ps1"
 $settings = Read-Settings

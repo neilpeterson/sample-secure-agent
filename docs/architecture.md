@@ -32,7 +32,7 @@ Every document belongs to one of two storage containers.
 | `shared` | Everyone who can use the agent |
 | `restricted` | People with a role on the container that lets them read it |
 
-To give another person the restricted guides, give them the role Storage Blob Data Reader on the `restricted` container. Whoever runs `deploy.ps1` can always read them, because that person uploads the files.
+To give another person the restricted guides, give them the role Storage Blob Data Reader on the `restricted` container. Whoever runs `make deploy` can always read them, because that person uploads the files.
 
 The model has no part in this. It can't see your token, and your token isn't written to the traces.
 

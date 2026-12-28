@@ -1,7 +1,7 @@
 """A small command-line chat with the agent, signed in as you.
 
-    python src/client/chat.py                 chat as yourself
-    python src/client/chat.py --as engineer   chat as the test user
+    make chat            chat as yourself
+    make chat-engineer   chat as the test user
 """
 
 import argparse

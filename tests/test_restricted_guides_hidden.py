@@ -1,8 +1,8 @@
 """Proves that the security team's guides stay hidden from an ordinary engineer.
 
-Run it after deploy.ps1, signed in as both people:
+Run it after "make deploy", signed in as both people:
 
-    .venv/bin/python -m pytest tests
+    make test
 
 Each restricted guide has a made-up reference that appears nowhere else. If that
 reference shows up in a result or an answer, the guide got out.

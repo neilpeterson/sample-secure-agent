@@ -25,15 +25,15 @@ The project is built in four stages.
 
 You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. You also need an Azure subscription that you own, and a second user in your tenant.
 
-```powershell
+```
 az login
-Copy-Item .env.example .env      # then set ENGINEER_UPN in .env
-./scripts/deploy.ps1 -CheckOnly  # checks your region, model quota and policies
-./scripts/deploy.ps1             # creates everything
-.venv/bin/python src/client/chat.py
+make settings   # creates .env, where you set ENGINEER_UPN
+make check      # checks your region, model quota and policies
+make deploy     # creates everything
+make chat
 ```
 
-The search service costs money for as long as it exists, even when nobody uses it. Run `./scripts/destroy.ps1` when you are done.
+The search service costs money for as long as it exists, even when nobody uses it. Run `make destroy` when you are done.
 
 ## Find your way around
 
@@ -45,14 +45,20 @@ The search service costs money for as long as it exists, even when nobody uses i
 | `data/shared/` | How compliance works, and the guides that every engineer can read |
 | `data/restricted/` | The guides that only the security team can read |
 | `infra/` | Everything in Azure, as Bicep |
-| `scripts/` | Deploy, reset and destroy |
+| `scripts/` | What `make` runs to deploy, reset and destroy |
 | `tests/` | Proof that the restricted guides stay hidden |
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `./scripts/deploy.ps1` | Creates or updates everything. Run it again after you change the agent. |
-| `./scripts/reset.ps1` | Loads the documents again. Run it after you change a file in `data/`. |
-| `./scripts/destroy.ps1` | Deletes everything, after asking you. |
-| `.venv/bin/python -m pytest tests` | Runs the tests against your deployment. |
+| `make` | Lists every command. |
+| `make settings` | Creates your `.env` file. |
+| `make check` | Checks that Azure will accept the deployment. |
+| `make deploy` | Creates or updates everything. Run it again after you change the agent. |
+| `make login-engineer` | Signs in as the test user, next to your own sign-in. |
+| `make chat` | Chats with the agent as yourself. |
+| `make chat-engineer` | Chats with the agent as the test user. |
+| `make test` | Runs the tests against your deployment. |
+| `make reset` | Loads the documents again. Run it after you change a file in `data/`. |
+| `make destroy` | Deletes everything, after asking you. |
