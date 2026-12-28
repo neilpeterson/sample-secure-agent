@@ -1,6 +1,6 @@
 # How it works
 
-This page describes what is built today, which is stage 1.
+This page describes what is built today, which is stages 1 and 5.
 
 ```mermaid
 flowchart LR
@@ -36,6 +36,14 @@ To give another person the restricted guides, give them the role Storage Blob Da
 
 The model has no part in this. It can't see your token, and your token isn't written to the traces.
 
+## What happens when you evaluate
+
+1. `evals/run.py` asks every question through the same client code as the chat, signed in as you or as the engineer.
+2. It saves each answer on your machine, with the tools that were used, the passages that were found and the tokens that were spent.
+3. `checks.py` decides what plain code can decide, such as whether the engineer got anything from a restricted guide.
+4. `judge.py` sends the recorded answers to an evaluation in Foundry, where a model scores the rest. It never sends a user token.
+5. `report.py` compares the scores with the limits and with the version before.
+
 ## Where things are stored
 
 | What | Where |
@@ -43,6 +51,7 @@ The model has no part in this. It can't see your token, and your token isn't wri
 | Guides | Azure Storage, with a searchable copy in Azure AI Search |
 | Chat history | Foundry, which gives the agent the earlier messages of a conversation |
 | Traces | Application Insights, kept for 30 days |
+| Evaluation results | `evals/results/` on your machine, and the Foundry project |
 | Your settings | `.env` on your machine |
 
 ## Identities
@@ -55,4 +64,4 @@ There are no API keys. Each part signs in with Entra and has only the access it 
 | The agent | Search the knowledge base, use the models and write traces |
 | The search service | Read the documents and use the embedding model |
 | The Foundry project | Pull the agent's image and write traces |
-| You | Deploy, load documents, publish the agent and read traces |
+| You | Deploy, load documents, publish the agent, run evaluations and read traces |

@@ -29,6 +29,10 @@ class Conversation:
         self._last_response_id = None
 
     def ask(self, question: str) -> str:
+        return self.send(question).output_text
+
+    def send(self, question: str):
+        """Return the whole response: the answer, the searches behind it, and the tokens used."""
         # Get a fresh token each time, because they expire after about an hour.
         response = self._agent.responses.create(
             input=question,
@@ -38,7 +42,7 @@ class Conversation:
         if response.error:
             raise RuntimeError(response.error.message)
         self._last_response_id = response.id
-        return response.output_text
+        return response
 
 
 def main() -> None:

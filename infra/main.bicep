@@ -179,6 +179,7 @@ var roles = {
   blobReader: '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1'
   foundryAgentConsumer: 'eed3b665-ab3a-47b6-8f48-c9382fb1dad6'
   foundryProjectManager: 'eadc314b-1a2d-4efa-be10-5d325db5065e'
+  foundryUser: '53ca6127-db72-4b80-b1b0-d745d6d5456d'
   logReader: '73c42c96-874c-492b-b04d-ab87d138a893'
   metricsPublisher: '3913510d-42f4-4e42-8a64-420c390055eb'
   openAiUser: '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
@@ -205,6 +206,17 @@ resource deployerPublishesAgent 'Microsoft.Authorization/roleAssignments@2022-04
   properties: {
     principalId: deployerId
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.foundryProjectManager)
+  }
+}
+
+// The deployer runs the evaluations. Scoring calls a model, and Foundry allows
+// that only with a role on the whole account.
+resource deployerRunsEvaluations 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: foundry
+  name: guid(foundry.id, deployerId, roles.foundryUser)
+  properties: {
+    principalId: deployerId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.foundryUser)
   }
 }
 

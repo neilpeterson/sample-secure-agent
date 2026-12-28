@@ -10,7 +10,7 @@ The project is built one stage at a time. Each stage is one pull request with it
 2. **Findings, requests and approvals:** an MCP server on Container Apps, with the tools `list_findings`, `run_saved_query`, `request_change` and `apply_change`.
 3. **Memory:** Foundry memory, which each user can list and delete.
 4. **Traces:** a guide to following one conversation.
-5. **Evaluations:** scores for answers, tool use, safety and cost, compared between versions.
+5. **Evaluations:** built for what stage 1 does, before stages 2 to 4, because the owner asked. It has not run in Azure yet. Scores for answers, tool use, safety and cost, compared between versions.
 
 Security labs come later, in `labs/`. Don't build them yet, but don't block them: AI Gateway, Agent 365, guardrails, governance policies, activity tracking and red teaming.
 
@@ -48,6 +48,10 @@ If a change would weaken one of these, stop and ask the owner.
 | `src/agent/knowledge.py` | The search tool. It is made for each request, tied to one user |
 | `src/agent/main.py` | Builds an agent for each request and starts the server |
 | `src/client/sign_in.py` | Signs in as you or as the engineer, through separate Azure CLI folders |
+| `evals/run.py` | Asks the questions, saves the answers, and runs the scoring |
+| `evals/checks.py` | The checks that need no model |
+| `evals/judge.py` | Scores recorded answers in Foundry. The only file that knows the evaluation API |
+| `evals/report.py` | Turns checks into scores, and compares versions |
 | `scripts/load_documents.py` | Uploads `data/` and rebuilds the knowledge base from nothing |
 | `scripts/publish_agent.py` | Publishes the container as a hosted agent |
 | `infra/main.bicep` | Every Azure resource and role, except the agent's own two roles, which `deploy.ps1` adds after publishing |
@@ -58,6 +62,9 @@ If a change would weaken one of these, stop and ask the owner.
 - The names `shared` and `restricted` appear in the Bicep, `load_documents.py` and the test. `compliance-guides` appears in the last two. Change them together.
 - Each restricted guide has a made-up reference, such as `COBALT-HERON-41`, that the test looks for. Never write it in another file in `data/` or in the agent's instructions.
 - Package versions are pinned because the hosting package is a release candidate. After an upgrade, check again that the token still arrives and still stays out of traces.
+- Each new tool or rule needs its questions and attacks in `evals/`. Say in `expected` what a correct answer does, because the judge has only that to compare with.
+- When the agent gains a tool, check the expected answers that say it can't do something yet.
+- Changing the judge's prompt or model starts a new evaluation in Foundry, because the scores can't be compared.
 - `FOUNDRY_*` environment variables belong to Foundry. Don't set them on the agent.
 - Don't let the agent accept background requests. Foundry can save their headers, token included.
 - Don't put `#` comments after commands in the docs. They fail when pasted into the macOS Terminal.
@@ -67,6 +74,7 @@ If a change would weaken one of these, stop and ask the owner.
 - `az bicep build --file infra/main.bicep --stdout` must give no warnings.
 - `make check` asks Azure whether it would accept the deployment.
 - `make test` runs against the deployed system and needs both people signed in. Never skip or weaken a test to make it pass.
+- `make evaluate` scores the agent and needs the same sign-ins. Don't lower a limit or drop a question to make a version pass.
 - Say plainly what was tested in Azure and what wasn't.
 
 ## Writing

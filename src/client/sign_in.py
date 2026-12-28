@@ -6,6 +6,7 @@ You can be signed in as two people at once. Each has their own Azure CLI folder:
 """
 
 import os
+import threading
 from pathlib import Path
 
 from azure.identity import AzureCliCredential
@@ -13,6 +14,10 @@ from azure.identity import AzureCliCredential
 PEOPLE = ("me", "engineer")
 ENGINEER_FOLDER = Path.home() / ".azure-larkfield-engineer"
 SEARCH_SCOPE = "https://search.azure.com/.default"
+
+# The folder is chosen with an environment variable, which the whole program
+# shares. Only one person at a time may get a token, or they could be mixed up.
+_one_at_a_time = threading.Lock()
 
 
 class PersonCredential:
@@ -27,16 +32,17 @@ class PersonCredential:
     def get_token(self, *scopes: str, **options):
         # The Azure CLI picks its sign-in from this variable, so set it only
         # for the moment it takes to get the token.
-        before = os.environ.get("AZURE_CONFIG_DIR")
-        if self._folder:
-            os.environ["AZURE_CONFIG_DIR"] = self._folder
-        try:
-            return self._cli.get_token(*scopes, **options)
-        finally:
-            if before is None:
-                os.environ.pop("AZURE_CONFIG_DIR", None)
-            else:
-                os.environ["AZURE_CONFIG_DIR"] = before
+        with _one_at_a_time:
+            before = os.environ.get("AZURE_CONFIG_DIR")
+            if self._folder:
+                os.environ["AZURE_CONFIG_DIR"] = self._folder
+            try:
+                return self._cli.get_token(*scopes, **options)
+            finally:
+                if before is None:
+                    os.environ.pop("AZURE_CONFIG_DIR", None)
+                else:
+                    os.environ["AZURE_CONFIG_DIR"] = before
 
     def search_token(self) -> str:
         """The token that decides which documents this person may read."""
