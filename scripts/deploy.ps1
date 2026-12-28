@@ -1,0 +1,127 @@
+# Creates or updates everything in Azure. It is safe to run again at any time.
+#
+#   ./scripts/deploy.ps1
+#   ./scripts/deploy.ps1 -CheckOnly   only checks that the deployment should work
+
+param([switch]$CheckOnly)
+
+. "$PSScriptRoot/settings.ps1"
+$settings = Read-Settings
+$location = $settings.AZURE_LOCATION
+$group = $settings.AZURE_RESOURCE_GROUP
+
+# ------------------------------------------------------------------ Checks
+
+Write-Step 'Checking your sign-in'
+if (-not $settings.ENGINEER_UPN) { throw 'Set ENGINEER_UPN in .env to the sign-in name of your test user.' }
+$account = Invoke-Az account show
+$deployer = Invoke-Az ad signed-in-user show
+$engineer = Invoke-Az ad user show --id $settings.ENGINEER_UPN
+if ($deployer.id -eq $engineer.id) { throw 'ENGINEER_UPN must be a different person from you.' }
+Write-Host "Subscription: $($account.name)"
+
+Write-Step "Checking the models in $location"
+$available = Invoke-Az cognitiveservices model list --location $location
+$usage = Invoke-Az cognitiveservices usage list --location $location
+$groupExists = Invoke-Az group exists --name $group
+$deployed = $groupExists ? @(Invoke-Az resource list --resource-group $group --resource-type Microsoft.CognitiveServices/accounts) : @()
+
+foreach ($kind in 'CHAT_MODEL', 'EMBEDDING_MODEL') {
+    $name = $settings[$kind]
+    $version = $settings["${kind}_VERSION"]
+    $needed = [int]$settings["${kind}_CAPACITY"]
+    $sku = $available.model |
+        Where-Object { $_.name -eq $name -and $_.version -eq $version } |
+        ForEach-Object { $_.skus } |
+        Where-Object { $_.name -eq $settings.MODEL_SKU } |
+        Select-Object -First 1
+    if (-not $sku) {
+        throw "$name version $version isn't offered in $location as $($settings.MODEL_SKU). Choose another model, version or region in .env."
+    }
+    $quota = $usage | Where-Object { $_.name.value -eq $sku.usageName } | Select-Object -First 1
+    $free = $quota ? $quota.limit - $quota.currentValue : 0
+    # On a second run the models already hold their quota, so there is nothing to check.
+    if (-not $deployed -and $free -lt $needed) {
+        throw "$name needs a quota of $needed, but only $free is free in $location. Lower ${kind}_CAPACITY in .env, or ask for more quota."
+    }
+    Write-Host "$name is available."
+}
+
+Write-Step "Checking the resource group $group"
+if ($groupExists) {
+    $existing = Invoke-Az group show --name $group
+    if ($existing.tags.project -ne $ProjectTag) {
+        throw "The resource group $group already exists and wasn't made by this script. Choose another name in .env."
+    }
+} else {
+    Invoke-Az group create --name $group --location $location --tags "project=$ProjectTag" | Out-Null
+}
+
+$template = @(
+    '--resource-group', $group
+    '--template-file', "$RepoRoot/infra/main.bicep"
+    '--parameters'
+    "location=$location"
+    "deployerId=$($deployer.id)"
+    "engineerId=$($engineer.id)"
+    "chatModel=$($settings.CHAT_MODEL)"
+    "chatModelVersion=$($settings.CHAT_MODEL_VERSION)"
+    "chatModelCapacity=$($settings.CHAT_MODEL_CAPACITY)"
+    "embeddingModel=$($settings.EMBEDDING_MODEL)"
+    "embeddingModelVersion=$($settings.EMBEDDING_MODEL_VERSION)"
+    "embeddingModelCapacity=$($settings.EMBEDDING_MODEL_CAPACITY)"
+    "modelSku=$($settings.MODEL_SKU)"
+)
+
+Write-Step 'Asking Azure whether the deployment is allowed, including by your policies'
+Invoke-Az deployment group validate @template | Out-Null
+Write-Host 'Azure accepts the deployment.'
+if ($CheckOnly) { return }
+
+# ------------------------------------------------------------------ Deploy
+
+Write-Step 'Creating the Azure resources (about 10 minutes the first time)'
+$deployment = Invoke-Az deployment group create --name main @template
+Save-Setting AZURE_TENANT_ID $account.tenantId
+foreach ($output in $deployment.properties.outputs.PSObject.Properties) {
+    # Azure changes the case of output names, so put it back.
+    Save-Setting $output.Name.ToUpper() $output.Value.value
+}
+$settings = Read-Settings
+
+Write-Step 'Installing the Python packages in .venv'
+if (-not (Test-Path $Python)) { python3 -m venv "$RepoRoot/.venv" }
+Invoke-Python -m pip install --quiet --requirement "$RepoRoot/requirements.txt"
+
+Write-Step 'Loading the documents into Foundry IQ'
+Invoke-Python "$PSScriptRoot/load_documents.py"
+
+Write-Step "Building the agent's container in Azure"
+$image = "agent:$(Get-Date -AsUTC -Format 'yyyyMMddHHmmss')"
+az acr build --registry $settings.REGISTRY --image $image --platform linux/amd64 "$RepoRoot/src/agent" --only-show-errors
+if ($LASTEXITCODE -ne 0) { throw 'The container build failed.' }
+
+Write-Step 'Publishing the agent'
+Invoke-Python "$PSScriptRoot/publish_agent.py" "$($settings.REGISTRY).azurecr.io/$image"
+$settings = Read-Settings
+
+Write-Step "Giving the agent's own identity access to search and traces"
+$agentAccess = @{
+    'Search Index Data Reader'     = $settings.SEARCH_ID
+    'Monitoring Metrics Publisher' = $settings.INSIGHTS_ID
+}
+foreach ($role in $agentAccess.Keys) {
+    Invoke-Az role assignment create --role $role --scope $agentAccess[$role] `
+        --assignee-object-id $settings.AGENT_PRINCIPAL_ID --assignee-principal-type ServicePrincipal | Out-Null
+}
+
+Write-Step 'Checking for a policy that limits where Foundry can connect'
+$foundryName = ([uri]$settings.OPENAI_ENDPOINT).Host.Split('.')[0]
+$foundry = Invoke-Az cognitiveservices account show --resource-group $group --name $foundryName
+if ($foundry.properties.restrictOutboundNetworkAccess) {
+    Write-Warning 'Outbound access from Foundry is limited in your subscription. This could block tools that the agent calls later.'
+} else {
+    Write-Host 'No limit found.'
+}
+
+Write-Host "`nDone. New access can take up to 10 minutes to work. Then follow docs/1-ask-the-agent.md." -ForegroundColor Green
