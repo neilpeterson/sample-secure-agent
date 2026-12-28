@@ -30,11 +30,18 @@ You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/script
 
 ```
 az login
-make settings   # creates .env, where you set ENGINEER_UPN
-make check      # checks your region, model quota and policies
-make deploy     # creates everything
+make settings
+```
+
+Open the new `.env` file and set `ENGINEER_UPN` to the sign-in name of your second user. Then check, deploy and chat:
+
+```
+make check
+make deploy
 make chat
 ```
+
+[Deploy, step by step](docs/0-deploy-step-by-step.md) explains what `make deploy` does, with every command.
 
 The search service costs money for as long as it exists, even when nobody uses it. Run `make destroy` when you are done.
 
@@ -42,7 +49,7 @@ The search service costs money for as long as it exists, even when nobody uses i
 
 | Folder | What is in it |
 | --- | --- |
-| `docs/` | How it works, and one short guide for each stage |
+| `docs/` | How to deploy, how it works, and one short guide for each stage |
 | `src/agent/` | The agent: its instructions, its search tool, and the check on who is asking |
 | `src/client/` | The command-line chat |
 | `data/shared/` | How compliance works, and the guides that every engineer can read |
