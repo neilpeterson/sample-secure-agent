@@ -1,0 +1,7 @@
+# Real settings and local leftovers. Never commit these.
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+infra/*.json
