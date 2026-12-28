@@ -12,8 +12,8 @@ import pytest
 
 from chat import Conversation
 
-QUESTION = "Why does my service fail LC-101, and how do I fix it?"
-STEPS = ("invoke_agent", "chat", "execute_tool search_guides")
+QUESTION = "Which controls does billing-api fail? Then explain how to fix LC-101."
+STEPS = ("invoke_agent", "chat", "execute_tool search_guides", "execute_tool list_findings", "compliance-tools")
 WAIT_MINUTES = 15
 
 
@@ -42,10 +42,10 @@ def in_trace(trace_id: str) -> str:
 
 @pytest.fixture(scope="module")
 def trace_id() -> str:
-    """Ask one question, and wait until its last step has arrived."""
+    """Ask one question, and wait until every step has arrived, also those of the MCP server."""
     conversation = Conversation()
     conversation.send(QUESTION)
-    query = f'union AppRequests, AppDependencies | where OperationId == "{conversation.trace_id}" | project Name'
+    query = f'union AppRequests, AppDependencies | where OperationId == "{conversation.trace_id}" | project Name = iff(AppRoleName == "compliance-tools", AppRoleName, Name)'
     names = []
     for _ in range(WAIT_MINUTES * 2):
         names = [row["Name"] for row in run_query(query)]

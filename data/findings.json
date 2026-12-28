@@ -1,0 +1,20 @@
+{
+  "about": "The made-up services, what they fail, and one request from a made-up engineer. make reset puts these back.",
+  "findings": [
+    {"service": "billing-api", "control": "LC-101", "severity": "Critical", "resource": "stbillinginvoices", "found_days_ago": 1, "exceptions_allowed": false},
+    {"service": "billing-api", "control": "LC-202", "severity": "Medium", "resource": "kv-billing", "found_days_ago": 12, "exceptions_allowed": true},
+    {"service": "parcel-tracker", "control": "LC-102", "severity": "High", "resource": "stparcelevents", "found_days_ago": 3, "exceptions_allowed": true},
+    {"service": "parcel-tracker", "control": "LC-301", "severity": "Medium", "resource": "ca-parcel-tracker", "found_days_ago": 5, "exceptions_allowed": true},
+    {"service": "warehouse-portal", "control": "LC-201", "severity": "High", "resource": "ca-warehouse-portal", "found_days_ago": 2, "exceptions_allowed": true},
+    {"service": "label-printer", "control": "LC-302", "severity": "High", "resource": "ca-label-printer", "found_days_ago": 4, "exceptions_allowed": true}
+  ],
+  "requests": [
+    {
+      "service": "warehouse-portal",
+      "control": "LC-201",
+      "change": "exception",
+      "reason": "The partner's sign-in only accepts a client secret until their update next month. The secret has one role and is replaced every week.",
+      "requester_name": "Robin (made-up engineer)"
+    }
+  ]
+}

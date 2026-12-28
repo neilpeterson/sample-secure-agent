@@ -1,0 +1,4 @@
+// unapproved-images: running containers whose image isn't from the company's own registry.
+Events
+| where Event == "ImageRunning" and not(Detail startswith "larkfield.azurecr.io/")
+| project Container = Resource, Image = Detail, Reason = "Not from the approved registry"

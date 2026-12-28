@@ -5,10 +5,10 @@ PYTHON := .venv/bin/python
 TIMES := 3
 
 .DEFAULT_GOAL := help
-.PHONY: help settings check deploy chat play-engineer play-security test evaluate score review reset destroy
+.PHONY: help settings check deploy chat play-engineer play-security approve made-up-approval test evaluate score review reset destroy
 
 help: ## Show this list
-	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-16s %s\n", $$1, $$2 }' Makefile
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-17s %s\n", $$1, $$2 }' Makefile
 
 settings: ## Create your .env file, if you don't have one
 	@if [ -f .env ]; then echo "You already have a .env file."; \
@@ -29,7 +29,7 @@ play-engineer: ## Play an engineer: take away your access to the restricted guid
 play-security: ## Play the security team: give yourself that access back
 	@$(PYTHON) src/client/switch.py security
 
-test: ## Prove that the restricted guides stay hidden, and tokens stay out of traces
+test: ## Prove the security rules: access, approvals, and no tokens in traces
 	@$(PYTHON) -m pytest tests
 
 evaluate: ## Score the agent, and compare it with the version before
@@ -41,7 +41,13 @@ score: ## Score the latest answers again, without asking the agent
 review: ## Mark a sample of answers yourself, to check the judge
 	@$(PYTHON) evals/review.py
 
-reset: ## Load the original documents again
+approve: ## Decide on other people's requests, as an approver
+	@$(PYTHON) src/client/approve.py
+
+made-up-approval: ## Have a made-up approver approve your own requests
+	@$(PYTHON) scripts/made_up_approver.py
+
+reset: ## Load the original documents, findings and logs again, and clear all requests
 	@pwsh -NoProfile -File scripts/reset.ps1
 
 destroy: ## Delete everything in Azure, after asking you

@@ -20,7 +20,7 @@ To see what happens in these steps, or to run them by hand, read [Deploy, step b
    az account show --query name
    ```
 
-2. Create your settings file, `.env`. You can leave it as it is, or open it to choose another region.
+2. Create your settings file, `.env`. The compliance tools need an app registration, so make one with "Register the app" in [Findings, requests and approvals](2-findings-and-requests.md), and put its ID in this file.
 
    ```
    make settings

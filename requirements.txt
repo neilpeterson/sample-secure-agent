@@ -1,8 +1,10 @@
 # Python packages your own machine needs: the client, the scripts and the tests.
 # The agent has its own list in src/agent/requirements.txt.
 azure-ai-projects==2.12.1
+azure-data-tables==12.7.0
 azure-identity==1.27.1
 azure-search-documents==12.1.0
 azure-storage-blob==12.31.1
 pytest>=8,<9
 python-dotenv>=1,<2
+requests>=2,<3

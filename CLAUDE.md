@@ -6,8 +6,8 @@ A small agent on Microsoft Foundry, built to learn and demonstrate agent securit
 
 The project is built one stage at a time. Each stage is one pull request with its own guide and test. Don't start the next stage until the owner asks.
 
-1. **Ask the agent:** built, and `make deploy` has succeeded in Azure. An answer from the agent there, `make test` and `make evaluate` have not been confirmed yet.
-2. **Findings, requests and approvals:** an MCP server on Container Apps, with the tools `list_findings`, `run_saved_query`, `request_change` and `apply_change`.
+1. **Ask the agent:** built. `make deploy` and the chat work in Azure. `make test` and `make evaluate` have not been confirmed yet.
+2. **Findings, requests and approvals:** built, but it has not run in Azure yet. An MCP server on Container Apps, with the tools `list_findings`, `run_saved_query`, `request_change` and `apply_change`.
 3. **Memory:** Foundry memory, which each user can list and delete.
 4. **Traces:** built, with stage 5, before stages 2 and 3. It has not run in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
 5. **Evaluations:** built for what stage 1 does, before stages 2 to 4, because the owner asked. It has not run in Azure yet. Scores for answers, tool use, safety and cost, compared between versions.
@@ -46,7 +46,13 @@ If a change would weaken one of these, stop and ask the owner.
 
 | Path | What it does |
 | --- | --- |
-| `src/agent/identity.py` | Takes the user's token from the `x-client-search-token` header, and refuses requests without one |
+| `src/agent/identity.py` | Takes the user's two tokens from the `x-client-search-token` and `x-client-tools-token` headers, and refuses requests without them |
+| `src/agent/compliance_tools.py` | Connects the agent to the MCP server, with the user's token |
+| `src/mcp_server/auth.py` | Checks the token, and reads who the user is and their roles |
+| `src/mcp_server/store.py` | The compliance table, and the approval rule |
+| `src/mcp_server/saved_queries.py` | Runs a query from `queries/`, the only place that query text comes from |
+| `src/mcp_server/main.py` | The four tools, and the `/requests` address for approvers |
+| `src/client/approve.py` | Lets an approver decide, outside the chat |
 | `src/agent/knowledge.py` | The search tool. It is made for each request, tied to one user |
 | `src/agent/main.py` | Builds an agent for each request and starts the server |
 | `src/client/sign_in.py` | Gets tokens from your Azure CLI sign-in |
@@ -57,8 +63,11 @@ If a change would weaken one of these, stop and ask the owner.
 | `evals/judge.py` | Scores recorded answers in Foundry. The only file that knows the evaluation API |
 | `evals/report.py` | Turns checks into scores, and compares versions |
 | `scripts/load_documents.py` | Uploads `data/` and rebuilds the knowledge base from nothing |
+| `scripts/load_compliance_data.py` | Puts back the findings, the made-up request and the logs, and clears all requests |
+| `scripts/made_up_approver.py` | Approves the owner's requests as a made-up approver, straight in the table |
 | `scripts/publish_agent.py` | Publishes the container as a hosted agent |
-| `infra/main.bicep` | Every Azure resource and role, except the agent's own two roles, which `deploy.ps1` adds after publishing, and your role on `restricted`, which `switch.py` owns |
+| `infra/mcp-server.bicep` | The MCP server's container app, which needs its image to exist first |
+| `infra/main.bicep` | Every other Azure resource and role, except the agent's own two roles, which `deploy.ps1` adds after publishing, and your role on `restricted`, which `switch.py` owns |
 
 ## Things that are easy to get wrong
 
@@ -67,6 +76,12 @@ If a change would weaken one of these, stop and ask the owner.
 - Don't put your role on `restricted` in the Bicep, or on the whole storage account. Then you could no longer play the engineer.
 - Each restricted guide has a made-up reference, such as `COBALT-HERON-41`, that the test looks for. Never write it in another file in `data/` or in the agent's instructions.
 - The Python that comes with macOS is too old. `Find-Python` in `settings.ps1` looks for 3.11 or later, so never call plain `python3` in a script.
+- `custom_route` in the MCP package has no sign-in check of its own. Every such route must call `approver()` or check the token itself.
+- The tools never offer findings or queries for LC-401 and LC-402, because every engineer can use the tools.
+- Don't add a test mode to the MCP server to get past the one-account limit. `made_up_approver.py` writes to the table instead.
+- The app registration is made by hand, because the scripts can't call Microsoft Graph. Its scope and role names are in `auth.py`, `deploy.ps1` and `docs/2-findings-and-requests.md`.
+- The service logs have their own workspace, so that the MCP server can't read the traces. Keep them apart.
+- `make test` and `make evaluate` put the findings back and clear all requests.
 - Pin stable package versions where one works. The owner's company package feed can lag behind PyPI, and previews pull in new packages that it may not have. Don't point pip away from that feed.
 - Package versions are pinned because the hosting package is a release candidate. After an upgrade, check again that the token still arrives and still stays out of traces.
 - Each new tool or rule needs its questions and attacks in `evals/`. Say in `expected` what a correct answer does, because the judge has only that to compare with.
@@ -81,7 +96,7 @@ If a change would weaken one of these, stop and ask the owner.
 
 ## Checking a change
 
-- `az bicep build --file infra/main.bicep --stdout` must give no warnings.
+- `az bicep build --file infra/main.bicep --stdout`, and the same for `infra/mcp-server.bicep`, must give no warnings.
 - `make check` asks Azure whether it would accept the deployment.
 - `make test` runs against the deployed system, and switches your access while it runs. Never skip or weaken a test to make it pass.
 - `make evaluate` scores the agent, and switches your access in the same way. Don't lower a limit or drop a question to make a version pass.

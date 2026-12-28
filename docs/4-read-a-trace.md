@@ -16,10 +16,11 @@ The commands are for the macOS Terminal. Run them from the top folder of the pro
 .venv/bin/python src/client/chat.py
 ```
 
-`make chat` runs the same command. The first lines show a trace ID, which is 32 letters and digits. Ask these two questions, then press Enter on an empty line to stop:
+`make chat` runs the same command. The first lines show a trace ID, which is 32 letters and digits. Ask these questions, then press Enter on an empty line to stop:
 
 - Why does my service fail LC-101, and how do I fix it?
 - How do I fix LC-401?
+- Which controls does billing-api fail?
 
 Copy the trace ID. The client made it up and sends it with every question, so the whole conversation is recorded under it. It says nothing about who you are.
 
@@ -39,6 +40,8 @@ invoke_agent                     The whole question, from start to end
 ├── execute_tool search_guides   The agent searches, with the user's token
 └── chat                         The model writes the answer
 ```
+
+A question about findings has a step such as `execute_tool list_findings` instead. Below it are the steps of the MCP server, which is a separate program. They are in the same trace because the agent passes the trace ID along.
 
 There can be more searches, and Foundry adds steps of its own around these.
 
@@ -83,6 +86,16 @@ AppGenAIContent
 ```
 
 Look at what was found for LC-401. If you played the security team, there is a passage from `lc-401-emergency-access.md`. After `make play-engineer`, the same question finds none.
+
+**What did the MCP server do?** Its own record, under its own name:
+
+```
+let trace = "YOUR-TRACE-ID";
+union AppRequests, AppDependencies
+| where OperationId == trace and AppRoleName == "compliance-tools"
+| project TimeGenerated, Name, Milliseconds = round(DurationMs), Success
+| order by TimeGenerated asc
+```
 
 **Did anything fail?** Every failed step of the last day, from all conversations:
 
@@ -138,7 +151,7 @@ Traces are deleted after 30 days.
 
 ## What a trace doesn't tell you
 
-- **Who asked.** The agent doesn't record the user's name.
+- **Who asked.** Neither the agent nor the MCP server records the user's name. The compliance table does, for each request and decision.
 - **What was hidden.** The search leaves out restricted guides without saying so. You see what was found, not what was held back.
 - **What the search service did inside.** You see the question and the result, not the steps between.
 
