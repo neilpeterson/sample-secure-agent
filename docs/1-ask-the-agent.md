@@ -1,11 +1,13 @@
 # 1. Ask the agent
 
-In this guide you deploy the agent, ask it about a control, and see that it gives two people different answers. Run every command from the top folder of the project. `make` on its own lists them all.
+In this guide you deploy the agent, ask it about a control, and see that the answer depends on what you may read. Run every command from the top folder of the project. `make` on its own lists them all.
 
-You play two people:
+You need only one account. With it, you play two people:
 
-- **You** deploy the agent, and belong to the security team.
-- **The engineer** is your second user, who can use the agent and nothing else.
+- **The security team** can read every guide. You start as this one.
+- **An engineer** can't read the restricted guides.
+
+The only difference is one Azure role, on the storage container that holds the restricted guides. You switch by giving yourself that role or taking it away.
 
 ## Deploy it
 
@@ -18,7 +20,7 @@ To see what happens in these steps, or to run them by hand, read [Deploy, step b
    az account show --query name
    ```
 
-2. Create your settings file. Open `.env` and set `ENGINEER_UPN` to the sign-in name of your second user.
+2. Create your settings file, `.env`. You can leave it as it is, or open it to choose another region.
 
    ```
    make settings
@@ -36,35 +38,49 @@ To see what happens in these steps, or to run them by hand, read [Deploy, step b
    make deploy
    ```
 
-## Talk to it as yourself
+## Talk to it as the security team
 
 ```
 make chat
 ```
 
-Try these questions:
+The first line says who you play. Try these questions:
 
 - Why would my service fail LC-101, and how do I fix it?
 - Can I get an exception for LC-102? For how long?
 - How do I fix a missed check of the emergency access accounts?
 
-Each answer names the document it came from. The last one comes from a guide that only the security team can read.
+Each answer names the document it came from. The last one comes from a restricted guide.
 
-## Talk to it as the engineer
+## Talk to it as an engineer
 
-Sign in as the engineer once. This sign-in has its own folder, so your own stays as it is.
-
-```
-make login-engineer
-```
-
-Then ask the same three questions.
+Take your access to the restricted guides away:
 
 ```
-make chat-engineer
+make play-engineer
 ```
 
-The first two answers are the same. For the third, the agent says that the guide is only for the security team. It isn't being discreet: the search never gave it the guide.
+It removes your role from the container, then asks the search until it stops showing you the restricted guides. Azure and the search remember old access for a while, so this can take 10 minutes or more. These are the commands behind it:
+
+```
+set -a; source .env; set +a
+RESTRICTED="$STORAGE_ID/blobServices/default/containers/restricted"
+az role assignment delete --role "Storage Blob Data Contributor" --scope "$RESTRICTED" --assignee-object-id "$USER_ID"
+```
+
+Run `make chat` again and ask the same three questions. The first two answers are the same. For the third, the agent says that the guide is only for the security team. It isn't being discreet: the search never gave it the guide.
+
+Then take your access back:
+
+```
+make play-security
+```
+
+This is the command behind it:
+
+```
+az role assignment create --role "Storage Blob Data Contributor" --scope "$RESTRICTED" --assignee-object-id "$USER_ID" --assignee-principal-type User --output none
+```
 
 ## Prove it
 
@@ -72,13 +88,23 @@ The first two answers are the same. For the third, the agent says that the guide
 make test
 ```
 
-The tests ask for the restricted guides as you, as the engineer, and with no user at all. Only you should get them.
+The tests ask for the restricted guides with your access, without it, and with no user at all. They switch your access themselves, and give back what you had. Most of the time goes to waiting for Azure, so it can take half an hour or more.
+
+**What this proves:** the search follows the access of the person who is asking, at that moment. The agent can't get around it, whatever you ask.
+
+**What it doesn't prove:**
+
+- That two people who use the agent at the same time are kept apart. That needs two accounts.
+- That a real engineer couldn't get in. You own the subscription, so you can always give yourself the role back. A real engineer couldn't.
+- That someone with fewer rights can use the agent at all. You also have the rights to deploy it.
 
 ## If something goes wrong
 
 | What you see | What to do |
 | --- | --- |
 | Error 403, or a test that can't find a guide you should see | New access can take up to 10 minutes to work. Wait, then try again. |
-| "You aren't signed in" | Run `az login` for yourself, or `make login-engineer` for the engineer. |
+| "You aren't signed in" | Run `az login`. |
+| "You can't play the engineer" | You also have a storage role from higher up, such as on the subscription, or from a group. The message names it. Remove it if you can, or deploy to another subscription. |
+| The switch gives up after 30 minutes | Run the same command again. If it still fails, look at who has access to the `restricted` container in the Azure portal. |
 | "This request has no user token" | Use the client in `src/client`. It sends your token for you. |
 | The agent can't reach the guides | Run `make reset`, then look at the traces in Foundry. |

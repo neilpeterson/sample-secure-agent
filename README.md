@@ -26,16 +26,11 @@ Stages 4 and 5 came early, so that every later stage can be followed and measure
 
 ## Start here
 
-You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. You also need an Azure subscription that you own, and a second user in your tenant.
+You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer.
 
 ```
 az login
 make settings
-```
-
-Open the new `.env` file and set `ENGINEER_UPN` to the sign-in name of your second user. Then check, deploy and chat:
-
-```
 make check
 make deploy
 make chat
@@ -51,7 +46,7 @@ The search service costs money for as long as it exists, even when nobody uses i
 | --- | --- |
 | `docs/` | How to deploy, how it works, and one short guide for each stage |
 | `src/agent/` | The agent: its instructions, its search tool, and the check on who is asking |
-| `src/client/` | The command-line chat |
+| `src/client/` | The command-line chat, and the switch between the two people you play |
 | `data/shared/` | How compliance works, and the guides that every engineer can read |
 | `data/restricted/` | The guides that only the security team can read |
 | `infra/` | Everything in Azure, as Bicep |
@@ -67,12 +62,12 @@ The search service costs money for as long as it exists, even when nobody uses i
 | `make settings` | Creates your `.env` file. |
 | `make check` | Checks that Azure will accept the deployment. |
 | `make deploy` | Creates or updates everything. Run it again after you change the agent. |
-| `make login-engineer` | Signs in as the test user, next to your own sign-in. |
-| `make chat` | Chats with the agent as yourself. |
-| `make chat-engineer` | Chats with the agent as the test user. |
+| `make chat` | Chats with the agent. |
+| `make play-engineer` | Takes away your access to the restricted guides, so that you see what an engineer sees. |
+| `make play-security` | Gives you that access back. |
 | `make test` | Runs the tests against your deployment. |
 | `make evaluate` | Scores the agent, and compares it with the version before. |
 | `make score` | Scores the latest answers again, without asking the agent. |
 | `make review` | Lets you mark a sample of answers, to check the judge. |
-| `make reset` | Loads the documents again. Run it after you change a file in `data/`. |
+| `make reset` | Loads the documents again, as the security team. Run it after you change a file in `data/`. |
 | `make destroy` | Deletes everything, after asking you. |

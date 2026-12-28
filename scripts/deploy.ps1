@@ -13,11 +13,9 @@ $group = $settings.AZURE_RESOURCE_GROUP
 # ------------------------------------------------------------------ Checks
 
 Write-Step 'Checking your sign-in'
-if (-not $settings.ENGINEER_UPN) { throw 'Set ENGINEER_UPN in .env to the sign-in name of your test user.' }
 $account = Invoke-Az account show
-$deployer = Invoke-Az ad signed-in-user show
-$engineer = Invoke-Az ad user show --id $settings.ENGINEER_UPN
-if ($deployer.id -eq $engineer.id) { throw 'ENGINEER_UPN must be a different person from you.' }
+Write-Host "Signed in as: $($account.user.name)"
+Write-Host "Tenant:       $($account.tenantDisplayName) $($account.tenantDefaultDomain) ($($account.tenantId))"
 Write-Host "Subscription: $($account.name)"
 
 Write-Step "Checking the models in $location"
@@ -62,8 +60,6 @@ $template = @(
     '--template-file', "$RepoRoot/infra/main.bicep"
     '--parameters'
     "location=$location"
-    "deployerId=$($deployer.id)"
-    "engineerId=$($engineer.id)"
     "chatModel=$($settings.CHAT_MODEL)"
     "chatModelVersion=$($settings.CHAT_MODEL_VERSION)"
     "chatModelCapacity=$($settings.CHAT_MODEL_CAPACITY)"
@@ -93,6 +89,9 @@ Write-Step 'Installing the Python packages in .venv'
 if (-not (Test-Path $Python)) { python3 -m venv "$RepoRoot/.venv" }
 Invoke-Python -m pip install --quiet --requirement "$RepoRoot/requirements.txt"
 
+Write-Step 'Giving you access to the restricted guides'
+Invoke-Python "$RepoRoot/src/client/switch.py" security --no-wait
+
 Write-Step 'Loading the documents into Foundry IQ'
 Invoke-Python "$PSScriptRoot/load_documents.py"
 
@@ -111,8 +110,12 @@ $agentAccess = @{
     'Monitoring Metrics Publisher' = $settings.INSIGHTS_ID
 }
 foreach ($role in $agentAccess.Keys) {
-    Invoke-Az role assignment create --role $role --scope $agentAccess[$role] `
-        --assignee-object-id $settings.AGENT_PRINCIPAL_ID --assignee-principal-type ServicePrincipal | Out-Null
+    $assignment = @('--role', $role, '--scope', $agentAccess[$role], '--assignee-object-id', $settings.AGENT_PRINCIPAL_ID)
+    # Creating a role that is already there makes the Azure CLI look up names in
+    # Microsoft Graph, which some organizations block. So look first, without names.
+    if (-not (Invoke-Az role assignment list @assignment --fill-principal-name false)) {
+        Invoke-Az role assignment create @assignment --assignee-principal-type ServicePrincipal | Out-Null
+    }
 }
 
 Write-Step 'Checking for a policy that limits where Foundry can connect'

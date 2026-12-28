@@ -6,17 +6,17 @@ Traces were switched on in stage 1. This stage gives each conversation a number 
 
 ## Before you start
 
-You need a deployed agent. If you deployed before this stage existed, deploy again with `make deploy`, or with steps 4, 5, 8 and 9 of [Deploy, step by step](0-deploy-step-by-step.md). It saves the address of your logs in `.env`.
+You need a deployed agent. If you deployed before this stage existed, deploy again with `make deploy`, or with steps 1, 4, 5, 9 and 10 of [Deploy, step by step](0-deploy-step-by-step.md). It saves the address of your logs in `.env`.
 
 The commands are for the macOS Terminal. Run them from the top folder of the project.
 
 ## 1. Have a conversation
 
 ```
-.venv/bin/python src/client/chat.py --as engineer
+.venv/bin/python src/client/chat.py
 ```
 
-`make chat-engineer` runs the same command. The first lines show a trace ID, which is 32 letters and digits. Ask these two questions, then press Enter on an empty line to stop:
+`make chat` runs the same command. The first lines show a trace ID, which is 32 letters and digits. Ask these two questions, then press Enter on an empty line to stop:
 
 - Why does my service fail LC-101, and how do I fix it?
 - How do I fix LC-401?
@@ -82,7 +82,7 @@ AppGenAIContent
 | order by TimeGenerated asc
 ```
 
-Look at what was found for LC-401. As the engineer, you get no passage from `lc-401-emergency-access.md`.
+Look at what was found for LC-401. If you played the security team, there is a passage from `lc-401-emergency-access.md`. After `make play-engineer`, the same question finds none.
 
 **Did anything fail?** Every failed step of the last day, from all conversations:
 
@@ -122,16 +122,16 @@ The evaluation in [stage 5](5-evaluate.md) shows a trace ID with each question t
 .venv/bin/python -m pytest tests/test_traces.py
 ```
 
-`make test` runs this too, with the other tests. It asks a question as the engineer, waits for the trace, and checks that every step arrived. Then it looks through every table for a user token. It can take up to 15 minutes.
+`make test` runs this too, with the other tests. It asks a question, waits for the trace, and checks that every step arrived. Then it looks through every table for a user token. It can take up to 15 minutes.
 
 ## Who can read the traces?
 
 The traces hold the full questions, the answers and the passages. When someone from the security team asks about LC-401, the text of that restricted guide is in the trace. **Anyone who can read the logs can read it there**, whatever the search allows.
 
-In this project, that is you and anyone who manages your subscription. The engineer has no role on the logs. In a real company you have three choices:
+In this project, that is you and anyone who manages your subscription. Playing the engineer doesn't change that, so you can still read older traces that hold restricted text. A real engineer would have no role on the logs. In a real company you have three choices:
 
 - Give few people access to the logs.
-- Keep the text out. Set `TRACE_CONTENT=false` in `.env`, then build and publish the agent again with steps 8 and 9 of [Deploy, step by step](0-deploy-step-by-step.md). You still see the steps, times and tokens. This changes only new traces, and only what the agent itself records.
+- Keep the text out. Set `TRACE_CONTENT=false` in `.env`, then build and publish the agent again with steps 9 and 10 of [Deploy, step by step](0-deploy-step-by-step.md). You still see the steps, times and tokens. This changes only new traces, and only what the agent itself records.
 - Protect the text with [a table of its own](https://learn.microsoft.com/azure/azure-monitor/app/protect-sensitive-content), which needs an extra role to read.
 
 Traces are deleted after 30 days.

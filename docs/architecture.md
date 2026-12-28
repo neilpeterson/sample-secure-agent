@@ -32,7 +32,9 @@ Every document belongs to one of two storage containers.
 | `shared` | Everyone who can use the agent |
 | `restricted` | People with a role on the container that lets them read it |
 
-To give another person the restricted guides, give them the role Storage Blob Data Reader on the `restricted` container. Whoever runs `make deploy` can always read them, because that person uploads the files.
+To give another person the restricted guides, give them the role Storage Blob Data Reader on the `restricted` container. Whoever runs `make deploy` gets the role Storage Blob Data Contributor there, because that person uploads the files.
+
+You have one account and play both people. `src/client/switch.py` takes that role away to make you an engineer, and gives it back to make you the security team. The restricted guides follow the role, so the agent needs no list of who is on which team.
 
 The model has no part in this. It can't see your token, and your token isn't written to the traces. The passages are, so whoever can read the logs can read restricted text there. [Read a trace](4-read-a-trace.md) explains the choices.
 
@@ -40,7 +42,7 @@ The client also makes up a trace ID for each conversation and sends it along. Ev
 
 ## What happens when you evaluate
 
-1. `evals/run.py` asks every question through the same client code as the chat, signed in as you or as the engineer.
+1. `evals/run.py` asks every question through the same client code as the chat, first as the security team and then as an engineer.
 2. It saves each answer on your machine, with the tools that were used, the passages that were found and the tokens that were spent.
 3. `checks.py` decides what plain code can decide, such as whether the engineer got anything from a restricted guide.
 4. `judge.py` sends the recorded answers to an evaluation in Foundry, where a model scores the rest. It never sends a user token.
@@ -62,8 +64,7 @@ There are no API keys. Each part signs in with Entra and has only the access it 
 
 | Identity | What it may do |
 | --- | --- |
-| The engineer | Use the agent |
 | The agent | Search the knowledge base, use the models and write traces |
 | The search service | Read the documents and use the embedding model |
 | The Foundry project | Pull the agent's image and write traces |
-| You | Deploy, load documents, publish the agent, run evaluations and read traces |
+| You | Deploy, load documents, publish the agent, use it, run evaluations and read traces. Read the restricted guides only while you play the security team |

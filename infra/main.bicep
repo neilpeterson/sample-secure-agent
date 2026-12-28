@@ -10,12 +10,6 @@
 @description('Region for every resource.')
 param location string = resourceGroup().location
 
-@description('Object ID of the person who runs the deployment.')
-param deployerId string
-
-@description('Object ID of the test user, who gets the access of an ordinary engineer.')
-param engineerId string
-
 param chatModel string
 param chatModelVersion string
 param chatModelCapacity int
@@ -25,6 +19,9 @@ param embeddingModelCapacity int
 param modelSku string
 
 var suffix = uniqueString(resourceGroup().id)
+
+// The person who runs the deployment. Azure knows who that is, so nobody has to look it up.
+var deployerId = deployer().objectId
 
 // The two document containers. Everyone who can use the agent can read what is
 // in 'shared'. Only people with a storage role can read what is in 'restricted'.
@@ -177,7 +174,6 @@ var roles = {
   acrPull: '7f951dda-4ed3-4680-a7ca-43fe172d538d'
   blobContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
   blobReader: '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1'
-  foundryAgentConsumer: 'eed3b665-ab3a-47b6-8f48-c9382fb1dad6'
   foundryProjectManager: 'eadc314b-1a2d-4efa-be10-5d325db5065e'
   foundryUser: '53ca6127-db72-4b80-b1b0-d745d6d5456d'
   logReader: '73c42c96-874c-492b-b04d-ab87d138a893'
@@ -186,17 +182,6 @@ var roles = {
   searchContributor: '7ca78c08-252a-4471-8644-bb5ff32d4ba0'
   searchDataContributor: '8ebe5a00-799e-43f5-93ac-243d3dce84a7'
   searchDataReader: '1407120a-92aa-4202-b7e9-c0e197c71c8f'
-}
-
-// The engineer may talk to the agent, and nothing else.
-resource engineerUsesAgent 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: project
-  name: guid(project.id, engineerId, roles.foundryAgentConsumer)
-  properties: {
-    principalId: engineerId
-    principalType: 'User'
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.foundryAgentConsumer)
-  }
 }
 
 // The deployer publishes the agent.
@@ -220,10 +205,11 @@ resource deployerRunsEvaluations 'Microsoft.Authorization/roleAssignments@2022-0
   }
 }
 
-// The deployer uploads the documents. This also lets them read 'restricted'.
-resource deployerWritesDocuments 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: storage
-  name: guid(storage.id, deployerId, roles.blobContributor)
+// The deployer uploads the shared documents. Their access to 'restricted' isn't
+// here, because src/client/switch.py gives and takes it.
+resource deployerWritesSharedDocuments 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: storage::blobs::containers[0]
+  name: guid(storage::blobs::containers[0].id, deployerId, roles.blobContributor)
   properties: {
     principalId: deployerId
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.blobContributor)
@@ -297,6 +283,7 @@ resource projectWritesTraces 'Microsoft.Authorization/roleAssignments@2022-04-01
 // ---------------------------------------------------------------- Results
 // deploy.ps1 saves these in .env under the same names.
 
+output USER_ID string = deployerId
 output PROJECT_ENDPOINT string = 'https://${foundry.name}.services.ai.azure.com/api/projects/${project.name}'
 output OPENAI_ENDPOINT string = 'https://${foundry.name}.openai.azure.com'
 output SEARCH_ENDPOINT string = 'https://${search.name}.search.windows.net'
