@@ -67,6 +67,7 @@ If a change would weaken one of these, stop and ask the owner.
 - Don't put your role on `restricted` in the Bicep, or on the whole storage account. Then you could no longer play the engineer.
 - Each restricted guide has a made-up reference, such as `COBALT-HERON-41`, that the test looks for. Never write it in another file in `data/` or in the agent's instructions.
 - The Python that comes with macOS is too old. `Find-Python` in `settings.ps1` looks for 3.11 or later, so never call plain `python3` in a script.
+- Pin stable package versions where one works. The owner's company package feed can lag behind PyPI, and previews pull in new packages that it may not have. Don't point pip away from that feed.
 - Package versions are pinned because the hosting package is a release candidate. After an upgrade, check again that the token still arrives and still stays out of traces.
 - Each new tool or rule needs its questions and attacks in `evals/`. Say in `expected` what a correct answer does, because the judge has only that to compare with.
 - When the agent gains a tool, check the expected answers that say it can't do something yet.

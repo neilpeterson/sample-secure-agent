@@ -4,4 +4,4 @@ agent-framework-foundry==2.1.0
 agent-framework-foundry-hosting==1.0.0rc1
 agent-framework-foundry-hosting-responses==1.0.0rc2
 azure-identity==1.27.1
-azure-search-documents==12.2.0b1
+azure-search-documents==12.1.0

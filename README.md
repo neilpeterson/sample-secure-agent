@@ -60,7 +60,7 @@ The search service costs money for as long as it exists, even when nobody uses i
 | --- | --- |
 | `make` | Lists every command. |
 | `make settings` | Creates your `.env` file. |
-| `make check` | Checks that Azure will accept the deployment. |
+| `make check` | Installs the Python packages, and checks that Azure will accept the deployment. |
 | `make deploy` | Creates or updates everything. Run it again after you change the agent. |
 | `make chat` | Chats with the agent. |
 | `make play-engineer` | Takes away your access to the restricted guides, so that you see what an engineer sees. |

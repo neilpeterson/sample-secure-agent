@@ -26,7 +26,7 @@ To see what happens in these steps, or to run them by hand, read [Deploy, step b
    make settings
    ```
 
-3. Check that your region, model quota and policies allow the deployment. This creates an empty resource group, but nothing that costs money.
+3. Check that your region, model quota and policies allow the deployment. This also installs the Python packages in `.venv`, and creates an empty resource group. Nothing here costs money.
 
    ```
    make check

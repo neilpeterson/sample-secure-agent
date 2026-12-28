@@ -6,7 +6,7 @@ Traces were switched on in stage 1. This stage gives each conversation a number 
 
 ## Before you start
 
-You need a deployed agent. If you deployed before this stage existed, deploy again with `make deploy`, or with steps 1, 4, 5, 9 and 10 of [Deploy, step by step](0-deploy-step-by-step.md). It saves the address of your logs in `.env`.
+You need a deployed agent. If you deployed before this stage existed, deploy again with `make deploy`, or with steps 1, 5, 6, 9 and 10 of [Deploy, step by step](0-deploy-step-by-step.md). It saves the address of your logs in `.env`.
 
 The commands are for the macOS Terminal. Run them from the top folder of the project.
 
