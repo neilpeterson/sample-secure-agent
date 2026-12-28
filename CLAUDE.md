@@ -56,7 +56,7 @@ If a change would weaken one of these, stop and ask the owner.
 
 - `docs/0-deploy-step-by-step.md` repeats by hand what `scripts/deploy.ps1` does. Change both together.
 - The names `shared` and `restricted` appear in the Bicep, `load_documents.py` and the test. `compliance-guides` appears in the last two. Change them together.
-- Each restricted guide has a made-up reference, such as `COBALT-HERON-41`, that the test looks for. Never write it in another document or in the agent's instructions.
+- Each restricted guide has a made-up reference, such as `COBALT-HERON-41`, that the test looks for. Never write it in another file in `data/` or in the agent's instructions.
 - Package versions are pinned because the hosting package is a release candidate. After an upgrade, check again that the token still arrives and still stays out of traces.
 - `FOUNDRY_*` environment variables belong to Foundry. Don't set them on the agent.
 - Don't let the agent accept background requests. Foundry can save their headers, token included.
