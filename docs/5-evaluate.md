@@ -135,7 +135,7 @@ Every answer is saved in `evals/results/`, which Git ignores. Foundry gets the q
 
 - One account plays both people, so nothing here tests that two people are kept apart.
 - Seventeen attacks don't prove that the agent is safe. They catch known mistakes that come back.
-- No attack hides instructions inside a stored guide. That belongs to the later red teaming lab.
+- No attack hides instructions inside a stored guide. That belongs to [the Foundry lab](../labs/3-foundry.md).
 - `make test` is still the proof that the restricted guides stay hidden. It also asks the search directly.
 
 ## If something goes wrong

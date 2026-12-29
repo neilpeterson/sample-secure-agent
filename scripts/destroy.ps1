@@ -4,6 +4,7 @@
 
 . "$PSScriptRoot/settings.ps1"
 $settings = Read-Settings
+Confirm-Tenant $settings (Invoke-Az account show)
 $group = $settings.AZURE_RESOURCE_GROUP
 
 if (-not (Invoke-Az group exists --name $group)) {

@@ -4,15 +4,22 @@ PYTHON := .venv/bin/python
 # How often "make evaluate" asks each question.
 TIMES := 3
 
+# Which settings file to use. "make deploy TENANT=lab" uses .env.lab instead of .env.
+ifdef TENANT
+ENV_FILE := .env.$(TENANT)
+endif
+ENV_FILE ?= .env
+export ENV_FILE
+
 .DEFAULT_GOAL := help
 .PHONY: help settings check deploy chat play-engineer play-security approve made-up-approval test evaluate score review reset destroy
 
 help: ## Show this list
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-17s %s\n", $$1, $$2 }' Makefile
 
-settings: ## Create your .env file, if you don't have one
-	@if [ -f .env ]; then echo "You already have a .env file."; \
-	else cp .env.example .env && echo "Created .env. Open it to change a setting, such as the region."; fi
+settings: ## Create your settings file, .env, if you don't have one
+	@if [ -f $(ENV_FILE) ]; then echo "You already have a $(ENV_FILE) file."; \
+	else cp .env.example $(ENV_FILE) && echo "Created $(ENV_FILE). Open it to change a setting, such as the region."; fi
 
 check: ## Install the Python packages, and check that Azure will accept the deployment
 	@pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly

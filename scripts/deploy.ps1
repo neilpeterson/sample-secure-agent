@@ -1,6 +1,7 @@
 # Creates or updates everything in Azure. It is safe to run again at any time.
 #
 #   make deploy
+#   make deploy TENANT=lab    the same, with the settings in .env.lab
 #   make check    only checks that the deployment should work, and installs the Python packages
 
 param([switch]$CheckOnly)
@@ -27,6 +28,7 @@ Invoke-Python -m pip install --quiet --requirement "$RepoRoot/requirements.txt"
 
 Write-Step 'Checking your sign-in'
 $account = Invoke-Az account show
+Confirm-Tenant $settings $account
 Write-Host "Signed in as: $($account.user.name)"
 Write-Host "Tenant:       $($account.tenantDisplayName) $($account.tenantDefaultDomain) ($($account.tenantId))"
 Write-Host "Subscription: $($account.name)"

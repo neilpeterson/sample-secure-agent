@@ -35,7 +35,7 @@ WAIT_SECONDS = 60
 
 
 def main() -> None:
-    load_dotenv()
+    load_dotenv(os.environ.get("ENV_FILE", ".env"))
     credential = AzureCliCredential(tenant_id=os.environ["AZURE_TENANT_ID"])
     storage = BlobServiceClient(os.environ["STORAGE_ENDPOINT"], credential)
     search = SearchIndexClient(os.environ["SEARCH_ENDPOINT"], credential, api_version="2026-10-01")

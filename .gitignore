@@ -1,5 +1,7 @@
 # Real settings and local leftovers. Never commit these.
 .env
+.env.*
+!.env.example
 .venv/
 __pycache__/
 .pytest_cache/
