@@ -37,7 +37,7 @@ Write-Host "Subscription: $($account.name)"
 Write-Step 'Checking your app registration for the compliance tools'
 $appId = $settings.TOOLS_APP_ID
 if (-not $appId) {
-    throw 'TOOLS_APP_ID is missing in .env. Follow docs/2a-register-the-app.md first.'
+    throw 'TOOLS_APP_ID is missing in .env. Follow docs/setup/register-the-app.md first.'
 }
 $roles = Get-TokenRoles (Invoke-Az account get-access-token --scope "api://$appId/.default").accessToken
 foreach ($role in 'Tools.Use', 'Requests.Approve') {
@@ -158,4 +158,4 @@ if ($foundry.properties.restrictOutboundNetworkAccess) {
 Write-Step 'Loading the findings and logs'
 Invoke-Python "$PSScriptRoot/load_compliance_data.py"
 
-Write-Host "`nDone. New access can take up to 10 minutes to work. Then follow docs/1-ask-the-agent.md and docs/2-findings-and-requests.md." -ForegroundColor Green
+Write-Host "`nDone. New access can take up to 10 minutes to work. Then follow docs/lab-guides/01-ask-the-agent.md and docs/lab-guides/02-findings-and-requests.md." -ForegroundColor Green

@@ -1,8 +1,8 @@
-# Lab 1. Observability
+# 5. Observability
 
 > **Planned.** Nothing here is built yet. Step 1 below works today.
 
-Observability means that you can find out what a system did, and why, from what it recorded. The agent already writes [traces](../docs/4-read-a-trace.md). In this lab you turn them into a dashboard and alerts, and then investigate an incident with them.
+Observability means that you can find out what a system did, and why, from what it recorded. The agent already writes [traces](03-traces.md). In this lab you turn them into a dashboard and alerts, and then investigate an incident with them.
 
 ## 1. Set the baseline
 
@@ -12,7 +12,7 @@ The later labs need results from before you change anything. This command proves
 make test
 ```
 
-Then run your [evaluations](../docs/5-evaluate.md), and write the results down here:
+Then run your [evaluations](04-evaluations.md), and write the results down here:
 
 | What | Baseline |
 | --- | --- |

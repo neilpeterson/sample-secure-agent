@@ -1,12 +1,12 @@
-# 4. Read a trace
+# 3. Read a trace
 
 A trace is the record of everything that happened to answer a question: each call to the model, each search, how long it took and what came back. In this guide you ask the agent something, and then follow that conversation step by step.
 
-Traces were switched on in stage 1. This stage gives each conversation a number that you can look up.
+Traces were switched on in lab 1. This lab gives each conversation a number that you can look up.
 
 ## Before you start
 
-You need a deployed agent. If you deployed before this stage existed, deploy again with `make deploy`, or with steps 1, 5, 6, 9 and 10 of [Deploy, step by step](0-deploy-step-by-step.md). It saves the address of your logs in `.env`.
+You need a deployed agent. If you deployed before this lab existed, deploy again with `make deploy`, or with steps 1, 5, 6, 9 and 10 of [Deploy, step by step](../setup/deploy-step-by-step.md). It saves the address of your logs in `.env`.
 
 The commands are for the macOS Terminal. Run them from the top folder of the project.
 
@@ -144,7 +144,7 @@ The traces hold the full questions, the answers and the passages. When someone f
 In this project, that is you and anyone who manages your subscription. Playing the engineer doesn't change that, so you can still read older traces that hold restricted text. A real engineer would have no role on the logs. In a real company you have three choices:
 
 - Give few people access to the logs.
-- Keep the text out. Set `TRACE_CONTENT=false` in `.env`, then build and publish the agent again with steps 9 and 10 of [Deploy, step by step](0-deploy-step-by-step.md). You still see the steps, times and tokens. This changes only new traces, and only what the agent itself records.
+- Keep the text out. Set `TRACE_CONTENT=false` in `.env`, then build and publish the agent again with steps 9 and 10 of [Deploy, step by step](../setup/deploy-step-by-step.md). You still see the steps, times and tokens. This changes only new traces, and only what the agent itself records.
 - Protect the text with [a table of its own](https://learn.microsoft.com/azure/azure-monitor/app/protect-sensitive-content), which needs an extra role to read.
 
 Traces are deleted after 30 days.

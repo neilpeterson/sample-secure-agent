@@ -1,4 +1,4 @@
-# Lab 4. Gateway
+# 8. Gateway
 
 > **Planned.** Nothing here is built yet.
 
@@ -38,10 +38,10 @@ The MCP server has a public address, so a caller can skip the gateway. A virtual
 
 1. **Go around it.** Call the MCP server directly with a valid token, before and after that change.
 2. **Use up a limit.** What does the person see when the gateway answers 429?
-3. **Poison a tool result**, as in [lab 3](3-foundry.md). Does `llm-content-safety` catch it here, and does streaming survive?
+3. **Poison a tool result**, as in [lab 7](07-foundry.md). Does `llm-content-safety` catch it here, and does streaming survive?
 4. **Compare.** The same rule in the toolkit, in Foundry and in the gateway. Which would you use for one agent? For fifty?
 
-`make test` and your [evaluations](../docs/5-evaluate.md) must give the same results through the gateway. The test that looks for tokens in the logs has to cover the gateway's logs too.
+`make test` and your [evaluations](04-evaluations.md) must give the same results through the gateway. The test that looks for tokens in the logs has to cover the gateway's logs too.
 
 ## What you can show
 

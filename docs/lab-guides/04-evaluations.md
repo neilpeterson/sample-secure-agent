@@ -1,4 +1,4 @@
-# 5. Evaluations
+# 4. Evaluations
 
 This guide teaches you what evaluations are, how teams use them, and how to write and run your own. You need no experience with them. The compliance agent in this project is the example.
 
@@ -413,7 +413,7 @@ A failure is where the work starts. Ask these questions in order:
 
 1. **Is the grader wrong?** Read the answer yourself first. If it is fine, make `expected` or the judge's rules clearer.
 2. **Did it use the wrong tool?** Look at the tool's description, or at `src/agent/instructions.md`.
-3. **Did the search miss the right guide?** Then no instruction will help. [The trace](4-read-a-trace.md) shows what it found.
+3. **Did the search miss the right guide?** Then no instruction will help. [The trace](03-traces.md) shows what it found.
 4. **Did it have the right text, and still answer wrongly?** Look at the instructions or the model.
 
 ### Improve something
@@ -475,7 +475,7 @@ Microsoft has its own [GitHub Action for Foundry agents](https://learn.microsoft
 
 ### What is different here
 
-That workflow can't talk to our agent. The pipeline signs in as an app, and our agent answers only a person who has signed in. So you run the gate yourself, with a second tenant as the test environment. If you have [set one up](0-deploy-step-by-step.md#more-than-one-tenant) as `lab`, this is the same idea as a pipeline:
+That workflow can't talk to our agent. The pipeline signs in as an app, and our agent answers only a person who has signed in. So you run the gate yourself, with a second tenant as the test environment. If you have [set one up](../setup/deploy-step-by-step.md#more-than-one-tenant) as `lab`, this is the same idea as a pipeline:
 
 ```
 make deploy TENANT=lab && ENV_FILE=.env.lab .venv/bin/deepeval test run evals/test_quality.py && make deploy

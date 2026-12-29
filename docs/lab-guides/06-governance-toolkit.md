@@ -1,4 +1,4 @@
-# Lab 2. Agent Governance Toolkit
+# 6. Agent Governance Toolkit
 
 > **Planned.** Nothing here is built yet.
 
@@ -35,15 +35,15 @@ This project already has a strong rule: `apply_change` needs a recorded approval
 2. **Allow only what is listed.** Add a harmless tool to the MCP server and forget to list it. Is it refused?
 3. **A limit** on calls for each question. Ask something that makes the agent loop.
 4. **A broken policy file.** Does the agent refuse everything, or allow everything?
-5. **Its own red team scan**, `agt red-team scan`. Compare it with Foundry's in [lab 3](3-foundry.md).
-6. **The claim that it covers all ten OWASP risks.** Compare it with our [threat model](../docs/threat-model.md). What does "covers" mean?
+5. **Its own red team scan**, `agt red-team scan`. Compare it with Foundry's in [lab 7](07-foundry.md).
+6. **The claim that it covers all ten OWASP risks.** Compare it with our [threat model](../agent-spec/threat-model.md). What does "covers" mean?
 
-Run your [evaluations](../docs/5-evaluate.md) before and after. The toolkit says that it adds less than a millisecond. Measure it.
+Run your [evaluations](04-evaluations.md) before and after. The toolkit says that it adds less than a millisecond. Measure it.
 
 ## What you can show
 
 - A policy file, and a trace of a call that it stopped.
-- One page: when you would check in the agent, in the tool, or in the gateway of [lab 4](4-gateway.md).
+- One page: when you would check in the agent, in the tool, or in the gateway of [lab 8](08-gateway.md).
 
 ## Remove it
 
