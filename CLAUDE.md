@@ -6,13 +6,21 @@ A small agent on Microsoft Foundry, built to learn and demonstrate agent securit
 
 The project is built one stage at a time. Each stage is one pull request with its own guide and test. Don't start the next stage until the owner asks.
 
-1. **Ask the agent:** built. `make deploy` and the chat work in Azure. `make test` and `make evaluate` have not been confirmed yet.
-2. **Findings, requests and approvals:** built, but it has not run in Azure yet. An MCP server on Container Apps, with the tools `list_findings`, `run_saved_query`, `request_change` and `apply_change`.
-3. **Memory:** Foundry memory, which each user can list and delete.
-4. **Traces:** built, with stage 5, before stages 2 and 3. It has not run in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
-5. **Evaluations:** built for what stage 1 does, before stages 2 to 4, because the owner asked. It has not run in Azure yet. Scores for answers, tool use, safety and cost, compared between versions.
+`docs/agenda.md` has the order and the status of every stage and lab. Change it, the tables in `README.md` and this list together.
 
-Security labs come later, in `labs/`. Don't build them yet, but don't block them: AI Gateway, Agent 365, guardrails, governance policies, activity tracking and red teaming.
+Part 1, the agent:
+
+1. **Ask the agent:** built. `make deploy` and the chat work in Azure. `make test` and `make evaluate` have not been confirmed yet.
+2. **Findings, requests and approvals:** built and deployed in Azure. `list_findings` was confirmed there through the agent on 2026-12-29. `run_saved_query`, `request_change` and `apply_change` have not been.
+3. **Memory:** open. Foundry memory, which each user can list and delete. No lab waits for it.
+4. **Traces:** built. It has not been confirmed in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
+5. **Evaluations:** built for stages 1 and 2. It has not been confirmed in Azure yet. Scores for answers, tool use, safety and cost, compared between versions.
+
+Part 2, one lab for each product, in `labs/`. The owner's goal is hands-on depth in these products, with something to show for each. The agent is only the thing to try them on, so don't add features to it.
+
+All labs are planned, and none is built: 1 observability, 2 Agent Governance Toolkit, 3 Foundry, 4 gateway, 5 identity, 6 Agent 365, 7 Perception. Labs 5 to 7 run in the owner's lab tenant. The gateway is Azure API Management, not the separate product Azure AI Gateway, because the owner chose it.
+
+When you build a lab, remove its "Planned" note and replace the plan with real commands. `docs/threat-model.md` is a first draft that the owner has not reviewed yet.
 
 ## Security rules
 
@@ -32,10 +40,13 @@ If a change would weaken one of these, stop and ask the owner.
 
 ## Project rules
 
-- The repo is public. Never commit secrets, IP addresses, tenant details or real names. Real settings go in `.env`, which Git ignores.
+- The repo is public. Never commit secrets, IP addresses, tenant details or real names. Real settings go in `.env`, or `.env.name` for another tenant. Git ignores both.
 - Use Entra sign-in everywhere, with no API keys. Key access stays switched off in Bicep.
-- The owner has one account. Never require a second user. Say plainly what one account can't prove.
-- Don't call Microsoft Graph, because the owner's organization blocks it for the Azure CLI. That rules out `az ad`, `--assignee`, and `az role assignment list` without `--fill-principal-name false`.
+- The owner has one account in the first tenant. Never require a second user, except as an optional extra in lab 5. Say plainly what one account can't prove.
+- Don't call Microsoft Graph in part 1 or in `make deploy` without a lab, because the owner's first tenant blocks it for the Azure CLI. That rules out `az ad`, `--assignee`, and `az role assignment list` without `--fill-principal-name false`. Labs 5 to 7 may use Graph, where the tenant allows it.
+- Everything must be deployable to another tenant. Use Bicep first, then a script that can run twice and be undone. Do something by hand only if Microsoft offers no other way, list the clicks, and check the result with a script where possible.
+- `TENANT=name` after a `make` command uses `.env.name`. For a script that you run directly, put `ENV_FILE=.env.name` in front. A script that reads settings must use `ENV_FILE`, never `.env` directly, and one that deploys or deletes calls `Confirm-Tenant` first.
+- Each lab is off by default and can be removed on its own, with its costs. `make deploy` without a lab gives the same agent as before.
 - Use made-up data only.
 - Prefer the fewest files and resources that work. Each file has one job and opens with a sentence that says what it is.
 - `make` is for the everyday commands only, so keep the list short. Anything else is a script that you run directly, with a line in the README's second table. A new target needs a `##` description and a line in the README, and its real work goes in `scripts/` or `src/`.
@@ -90,6 +101,9 @@ If a change would weaken one of these, stop and ask the owner.
 - The client sends a `traceparent` header, so that a conversation has one trace ID. The agent's host continues it. Check that after an upgrade.
 - Traces hold restricted passages unless `TRACE_CONTENT` is false. Don't give anyone a role on the logs without asking the owner.
 - Foundry refuses a request with a null field. Leave the field out with `omit` from the `openai` package.
+- Foundry's guardrails for tool calls and tool results work only for the tools on its list. This agent's search function and MCP connection aren't on it, so such a check belongs in our code.
+- Blocking a Foundry agent in Agent 365 only affects Copilot Chat. Don't call it an off switch.
+- A red team scan in the cloud can't send the user's tokens, as far as the documentation shows. Never make the tokens optional to let one in.
 - `FOUNDRY_*` environment variables belong to Foundry. Don't set them on the agent.
 - Don't let the agent accept background requests. Foundry can save their headers, token included.
 - Don't put `#` comments after commands in the docs. They fail when pasted into the macOS Terminal.

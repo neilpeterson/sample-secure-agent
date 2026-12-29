@@ -35,19 +35,29 @@ Every search carries the user's own token, so Foundry IQ leaves out the restrict
 
 RAG is only for the guides. What a service fails, and any change to it, comes from the compliance tools. [How it works](docs/architecture.md) follows a question through both.
 
-## What works today
+## The stages
 
-The project is built in five stages.
+The project has two parts. Part 1 is the agent. Part 2 is one hands-on lab for each Microsoft product that secures or governs agents. [The agenda](docs/agenda.md) has the status, the order, and what each lab needs.
 
-| Stage | What it adds | Guide |
-| --- | --- | --- |
-| **1. Ask the agent** | **Answers from the guides, with sources** | [docs/1-ask-the-agent.md](docs/1-ask-the-agent.md) |
-| **2. Findings, requests and approvals** | **An MCP server with the compliance database and saved queries** | [docs/2a-register-the-app.md](docs/2a-register-the-app.md), then [docs/2-findings-and-requests.md](docs/2-findings-and-requests.md) |
-| 3. Memory | Remembers your preferences, and lets you see and delete them | Not built yet |
-| **4. Traces** | **A guide to following one conversation from start to end** | [docs/4-read-a-trace.md](docs/4-read-a-trace.md) |
-| **5. Evaluations** | **Scores for how good, accurate and safe the agent is, on every version** | [docs/5-evaluate.md](docs/5-evaluate.md) |
+| Part 1: The agent | What it does |
+| --- | --- |
+| [1. Ask the agent](docs/1-ask-the-agent.md) | Answers from the guides, with sources |
+| [2. Findings, requests and approvals](docs/2-findings-and-requests.md) | An MCP server with the compliance database and saved queries. [Register the app](docs/2a-register-the-app.md) first |
+| 3. Memory | Remembers your preferences, and lets you see and delete them. Not built yet |
+| [4. Traces](docs/4-read-a-trace.md) | A guide to following one conversation from start to end |
+| [5. Evaluations](docs/5-evaluate.md) | Scores for how good, accurate and safe the agent is, on every version |
 
-Stages 4 and 5 came early, so that every later stage can be followed and measured from the start. Stage 5 asks a fixed set of questions as each kind of user. It scores whether the answer is right and comes from the right guide, whether the agent picked the right tool, whether it finished the task, and whether it held up against attacks. Each run is compared with the version before, so a change that makes the agent worse shows up before anyone uses it.
+| Part 2: The labs | Product |
+| --- | --- |
+| [1. Observability](labs/1-observability.md) | Application Insights and Azure Monitor |
+| [2. Governance toolkit](labs/2-governance-toolkit.md) | Agent Governance Toolkit |
+| [3. Foundry](labs/3-foundry.md) | Red teaming, guardrails and evaluations |
+| [4. Gateway](labs/4-gateway.md) | Azure API Management |
+| [5. Identity](labs/5-identity.md) | Entra and Entra Agent ID |
+| [6. Agent 365](labs/6-agent-365.md) | Agent 365 |
+| [7. Perception](labs/7-perception.md) | Microsoft Perception |
+
+Part 1 is built, except memory. The labs are plans: they say what to build, how it is deployed and how to prove it. The [threat model](docs/threat-model.md) lists what can go wrong, and which lab works on it.
 
 ## Start here
 
@@ -61,6 +71,8 @@ make deploy
 make chat
 ```
 
+To deploy to a second tenant, give it a settings file of its own: add `TENANT=lab` to any `make` command, and it uses `.env.lab`. [More than one tenant](docs/0-deploy-step-by-step.md#more-than-one-tenant) has the steps.
+
 [Deploy, step by step](docs/0-deploy-step-by-step.md) explains what `make deploy` does, with every command.
 
 The search service and the MCP server cost money for as long as they exist, even when nobody uses them. Run `make destroy` when you are done.
@@ -69,7 +81,8 @@ The search service and the MCP server cost money for as long as they exist, even
 
 | Folder | What is in it |
 | --- | --- |
-| `docs/` | How to deploy, how it works, and one short guide for each stage |
+| `docs/` | How to deploy, how it works, the agenda, the threat model, and one short guide for each stage |
+| `labs/` | One guide for each security and governance product |
 | `src/agent/` | The agent: its instructions, its tools, and the check on who is asking |
 | `src/mcp_server/` | The MCP server: the four compliance tools, the approval check and the saved queries |
 | `src/client/` | The command-line chat, the approve command, and the switch between the two people you play |
@@ -96,7 +109,7 @@ The search service and the MCP server cost money for as long as they exist, even
 | `make reset` | Loads the documents, findings and logs again, as the security team, and clears all requests. Run it after you change a file in `data/`. |
 | `make destroy` | Deletes everything, after asking you. |
 
-You need these less often, so they have no `make` command:
+You need these less often, so they have no `make` command. `TENANT=lab` works only with `make`. For another tenant, put `ENV_FILE=.env.lab` in front of the script instead, or it uses `.env`.
 
 | Command | What it does |
 | --- | --- |

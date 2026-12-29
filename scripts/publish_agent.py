@@ -24,7 +24,7 @@ from dotenv import load_dotenv, set_key
 
 from load_documents import KNOWLEDGE_BASE, SOURCES
 
-ENV_FILE = Path(__file__).parents[1] / ".env"
+ENV_FILE = Path(__file__).parents[1] / os.environ.get("ENV_FILE", ".env")
 
 
 def main(image: str) -> None:

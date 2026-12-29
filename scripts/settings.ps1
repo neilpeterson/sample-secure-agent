@@ -2,14 +2,16 @@
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path $PSScriptRoot -Parent
-$EnvFile = Join-Path $RepoRoot '.env'
+# One settings file for each tenant. The Makefile sets ENV_FILE when you add TENANT=name.
+$EnvFile = Join-Path $RepoRoot ($env:ENV_FILE ? $env:ENV_FILE : '.env')
 $Python = Join-Path $RepoRoot '.venv/bin/python'
 $ProjectTag = 'sample-secure-agent'
 
 function Read-Settings {
     # Returns the values in .env as a hashtable.
     if (-not (Test-Path $EnvFile)) {
-        throw 'There is no .env file yet. Run "cp -n .env.example .env" first.'
+        $name = Split-Path $EnvFile -Leaf
+        throw "There is no $name file yet. Run ""cp -n .env.example $name"" first."
     }
     $settings = @{}
     foreach ($line in Get-Content $EnvFile) {
@@ -43,6 +45,13 @@ function Invoke-Az {
     $output = & az @args --only-show-errors --output json
     if ($LASTEXITCODE -ne 0) { throw "This command failed: az $($args[0..2] -join ' ')" }
     if ($output) { return $output | ConvertFrom-Json }
+}
+
+function Confirm-Tenant($Settings, $Account) {
+    # Stops if you are signed in to another tenant than the one these settings were deployed to.
+    if ($Settings.AZURE_TENANT_ID -and $Settings.AZURE_TENANT_ID -ne $Account.tenantId) {
+        throw "$(Split-Path $EnvFile -Leaf) belongs to tenant $($Settings.AZURE_TENANT_ID), but you are signed in to $($Account.tenantId). Run ""az login --tenant $($Settings.AZURE_TENANT_ID)"", or choose another settings file with TENANT=name."
+    }
 }
 
 function Test-PythonVersion([string]$Command) {

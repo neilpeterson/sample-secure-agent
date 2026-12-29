@@ -18,7 +18,7 @@ from load_compliance_data import table_client
 
 
 def main() -> None:
-    load_dotenv()
+    load_dotenv(os.environ.get("ENV_FILE", ".env"))
     approved = approve_my_requests()
     print("\n".join(approved) or "You have no requests waiting for a decision.")
 

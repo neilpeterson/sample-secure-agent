@@ -199,6 +199,38 @@ This fills the compliance table with made-up findings and one made-up request, a
 
 Azure can need up to 30 minutes before it accepts the log rows the first time. The script keeps trying.
 
+## More than one tenant
+
+Each tenant gets its own settings file. Add `TENANT=lab` to a `make` command, and it uses `.env.lab` instead of `.env`. Any name works, and Git ignores all of these files.
+
+1. Sign in to the other tenant, and choose the subscription.
+
+   ```
+   az login --tenant YOUR-TENANT
+   ```
+
+2. Create its settings file.
+
+   ```
+   cp -n .env.example .env.lab
+   ```
+
+3. [Register the app](2a-register-the-app.md) in that tenant, and put its ID in `.env.lab`. Every tenant needs a registration of its own.
+4. Deploy, and use it.
+
+   ```
+   make deploy TENANT=lab
+   make chat TENANT=lab
+   ```
+
+`make deploy` and `make destroy` stop if you are signed in to another tenant than the one that the file was deployed to. The names of the resources differ for each subscription, so the two deployments don't clash.
+
+To run the commands on this page by hand, first run `export ENV_FILE=.env.lab`, and write `.env.lab` wherever the page says `.env`.
+
+`make evaluate` compares with the latest results in `evals/results/`, whichever tenant they came from. Move the files of one tenant away before you evaluate the other.
+
+`make destroy` doesn't remove the app registration. Delete it in the Entra admin center.
+
 ## Look at the result
 
 In the [Azure portal](https://portal.azure.com), open your resource group.

@@ -4,6 +4,13 @@ PYTHON := .venv/bin/python
 # How often "make evaluate" asks each question.
 TIMES := 3
 
+# Which settings file to use. "make deploy TENANT=lab" uses .env.lab instead of .env.
+ifdef TENANT
+ENV_FILE := .env.$(TENANT)
+endif
+ENV_FILE ?= .env
+export ENV_FILE
+
 .DEFAULT_GOAL := help
 .PHONY: help deploy chat play approve test evaluate reset destroy
 

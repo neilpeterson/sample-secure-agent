@@ -50,7 +50,7 @@ class Conversation:
 
 
 def main() -> None:
-    load_dotenv()
+    load_dotenv(os.environ.get("ENV_FILE", ".env"))
     try:
         person = "security" if can_read_restricted() else "engineer"
     except ClientAuthenticationError:

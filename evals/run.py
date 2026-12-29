@@ -46,7 +46,7 @@ def main() -> None:
     options = parser.parse_args()
     if options.times < 1:
         raise SystemExit("TIMES must be 1 or more.")
-    load_dotenv(ROOT / ".env")
+    load_dotenv(ROOT / os.environ.get("ENV_FILE", ".env"))
 
     try:
         file = latest_results() if options.score_only else record(options.times)
