@@ -7,4 +7,7 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 infra/*.json
-evals/results/
+evals/answers*.md
+
+# What DeepEval keeps from a run, answers included.
+.deepeval/

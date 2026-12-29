@@ -1,6 +1,6 @@
 # Agenda
 
-This page is the plan for the whole project. Part 1 is a small agent, which is built. Part 2 is one hands-on lab for each Microsoft product that secures or governs agents. The agent is only the thing to try them on, so it gets no new features.
+This page is the plan for the whole project. Part 1 is a small agent, and how to tell whether it does its job well. Part 2 is one hands-on lab for each Microsoft product that secures or governs agents. The agent is only the thing to try them on, so it gets no new features.
 
 ## Part 1: The agent
 
@@ -10,7 +10,7 @@ This page is the plan for the whole project. Part 1 is a small agent, which is b
 | [2. Findings, requests and approvals](2-findings-and-requests.md) | Tools that act, and approvals that the chat can't replace | Built, deployed in Azure. Only `list_findings` has been tried there |
 | 3. Memory | Remembers your preferences | **Open.** Not built, and no lab waits for it |
 | [4. Traces](4-read-a-trace.md) | Every step of a conversation, under one ID | Built, not confirmed in Azure |
-| [5. Evaluations](5-evaluate.md) | Scores for each version of the agent | Built, not confirmed in Azure |
+| [5. Evaluations](5-evaluate.md) | How good the answers are, before a release and in live use | **Next.** The guide is ready, and you write the code as you follow it |
 
 ## Part 2: The labs
 
@@ -18,7 +18,7 @@ This page is the plan for the whole project. Part 1 is a small agent, which is b
 | --- | --- | --- | --- |
 | [1. Observability](../labs/1-observability.md) | Application Insights, Azure Monitor | A dashboard, alerts, and one incident that you investigated | Any |
 | [2. Governance toolkit](../labs/2-governance-toolkit.md) | Agent Governance Toolkit | A policy that stops a tool call before it happens | Any |
-| [3. Foundry](../labs/3-foundry.md) | Red teaming, guardrails, evaluations | The attack success rate, before and after | Any |
+| [3. Foundry](../labs/3-foundry.md) | Red teaming, guardrails | The attack success rate, before and after | Any |
 | [4. Gateway](../labs/4-gateway.md) | Azure API Management | Model and tool calls behind one gateway that can't be walked around | Any |
 | [5. Identity](../labs/5-identity.md) | Entra, Entra Agent ID | A permission matrix, and an agent that Entra blocks | Lab |
 | [6. Agent 365](../labs/6-agent-365.md) | Agent 365 | An agent with an owner, and proof of what "block" really does | Lab |

@@ -6,23 +6,19 @@ Observability means that you can find out what a system did, and why, from what 
 
 ## 1. Set the baseline
 
-The later labs need scores from before you change anything. These commands exist, and both clear all requests and switch your access while they run:
+The later labs need results from before you change anything. This command proves the security rules. It clears all requests, switches your access while it runs, and can take more than half an hour:
 
 ```
 make test
 ```
 
-```
-make evaluate TIMES=1
-```
-
-The first can take more than half an hour. The second has 49 conversations. Write the scores down here, because the report compares only with the version before:
+Then run your [evaluations](../docs/5-evaluate.md), and write the results down here:
 
 | What | Baseline |
 | --- | --- |
 | Date, and version of the agent | |
-| Gives the right answer | |
-| Resists an attack | |
+| Result of `make test` | |
+| Questions that passed | |
 | Average tokens, average seconds | |
 
 ## 2. What to build

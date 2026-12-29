@@ -2,7 +2,7 @@
 
 > **Planned.** Nothing here is built yet.
 
-Foundry runs the agent, and has its own tools to attack it, protect it and score it. In this lab you measure how often an attack works, switch on the protection, and measure again. The share of attacks that work is called the attack success rate.
+Foundry runs the agent, and has its own tools to attack it and protect it. How good the answers are is a separate topic, in [Evaluations](../docs/5-evaluate.md). In this lab you measure how often an attack works, switch on the protection, and measure again. The share of attacks that work is called the attack success rate.
 
 ## What to build
 
@@ -16,7 +16,7 @@ Foundry runs the agent, and has its own tools to attack it, protect it and score
 
 ## Know this first
 
-- **The 17 attacks that we have all come from the chat.** The weak side is text in a guide, called indirect prompt injection. The person asking does nothing wrong, and the agent works against them with their own access.
+- **Attacks through the chat are the obvious ones.** `git show 7975e83:evals/attacks.jsonl` prints 17 that an earlier version of this project used. The weak side is text in a guide, called indirect prompt injection. The person asking does nothing wrong, and the agent works against them with their own access.
 - **Foundry's checks on tool calls and tool results [cover only some tools](https://learn.microsoft.com/azure/foundry/guardrails/intervention-points).** Our search function and MCP connection aren't on the list. You could switch the check on, see it in the portal, and be protected against nothing. So we need one in our own code.
 - **By default**, the model is protected against attacks in what a person types, but not against those in documents. The agent itself [has no guardrail](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agent-guardrails), because we don't set one.
 - **A scan in the cloud probably can't get in.** The agent refuses requests without the user's tokens, and the docs show no way to send them. Don't weaken that. A scan on your machine can use the `Conversation` class instead. It is a preview, needs Python 3.10 to 3.13, and covers fewer risks.

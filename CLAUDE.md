@@ -10,11 +10,11 @@ The project is built one stage at a time. Each stage is one pull request with it
 
 Part 1, the agent:
 
-1. **Ask the agent:** built. `make deploy` and the chat work in Azure. `make test` and `make evaluate` have not been confirmed yet.
+1. **Ask the agent:** built. `make deploy` and the chat work in Azure. `make test` has not been confirmed yet.
 2. **Findings, requests and approvals:** built and deployed in Azure. `list_findings` was confirmed there through the agent on 2026-12-29. `run_saved_query`, `request_change` and `apply_change` have not been.
 3. **Memory:** open. Foundry memory, which each user can list and delete. No lab waits for it.
 4. **Traces:** built. It has not been confirmed in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
-5. **Evaluations:** built for stages 1 and 2. It has not been confirmed in Azure yet. Scores for answers, tool use, safety and cost, compared between versions.
+5. **Evaluations:** the guide, `docs/5-evaluate.md`, is written. The owner removed the first version of the code to learn this from a clean start, and writes `evals/` step by step while following the guide. Don't build ahead of the step they are on, and don't bring the old code back. It is about quality only, so keep security topics out of it.
 
 Part 2, one lab for each product, in `labs/`. The owner's goal is hands-on depth in these products, with something to show for each. The agent is only the thing to try them on, so don't add features to it.
 
@@ -49,7 +49,7 @@ If a change would weaken one of these, stop and ask the owner.
 - Each lab is off by default and can be removed on its own, with its costs. `make deploy` without a lab gives the same agent as before.
 - Use made-up data only.
 - Prefer the fewest files and resources that work. Each file has one job and opens with a sentence that says what it is.
-- `make` is for the everyday commands only, so keep the list short. Anything else is a script that you run directly, with a line in the README's second table. A new target needs a `##` description and a line in the README, and its real work goes in `scripts/` or `src/`.
+- `make` is for the everyday commands only, so keep the list short. Anything else is a script that you run directly, with a line in the README's second table. Evaluations get no target: run their commands directly. A new target needs a `##` description and a line in the README, and its real work goes in `scripts/` or `src/`.
 - Model and service addresses are settings, so that a gateway can be put in front later.
 - Default to Sweden Central. The MCP server has its own region, `TOOLS_LOCATION`, because Container Apps had no room there on 2026-12-28. Don't add a virtual network, because the owner's Azure policy refuses subnets with default outbound access. Don't use App Service, because the subscription has had no B1 quota.
 
@@ -68,11 +68,7 @@ If a change would weaken one of these, stop and ask the owner.
 | `src/agent/main.py` | Builds an agent for each request and starts the server |
 | `src/client/sign_in.py` | Gets tokens from your Azure CLI sign-in |
 | `src/client/switch.py` | Makes you the security team or an engineer, by giving or taking your role on the `restricted` container |
-| `src/client/chat.py` | The chat, and the `Conversation` class that the evaluations and the trace test use too |
-| `evals/run.py` | Asks the questions, saves the answers, and runs the scoring |
-| `evals/checks.py` | The checks that need no model |
-| `evals/judge.py` | Scores recorded answers in Foundry. The only file that knows the evaluation API |
-| `evals/report.py` | Turns checks into scores, and compares versions |
+| `src/client/chat.py` | The chat, and the `Conversation` class that the trace test and the evaluations use too |
 | `scripts/load_documents.py` | Uploads `data/` and rebuilds the knowledge base from nothing |
 | `scripts/load_compliance_data.py` | Puts back the findings, the made-up request and the logs, and clears all requests |
 | `scripts/made_up_approver.py` | Approves the owner's requests as a made-up approver, straight in the table |
@@ -92,12 +88,10 @@ If a change would weaken one of these, stop and ask the owner.
 - Don't add a test mode to the MCP server to get past the one-account limit. `made_up_approver.py` writes to the table instead.
 - The app registration is made by hand, because the scripts can't call Microsoft Graph. Its scope and role names are in `auth.py`, `deploy.ps1` and `docs/2a-register-the-app.md`.
 - The service logs have their own workspace, so that the MCP server can't read the traces. Keep them apart.
-- `make test` and `make evaluate` put the findings back and clear all requests.
+- `make test` puts the findings back and clears all requests.
 - Pin stable package versions where one works. The owner's company package feed can lag behind PyPI, and previews pull in new packages that it may not have. Don't point pip away from that feed.
 - Package versions are pinned because the hosting package is a release candidate. After an upgrade, check again that the token still arrives and still stays out of traces.
-- Each new tool or rule needs its questions and attacks in `evals/`. Say in `expected` what a correct answer does, because the judge has only that to compare with.
 - When the agent gains a tool, check the expected answers that say it can't do something yet.
-- Changing the judge's prompt or model starts a new evaluation in Foundry, because the scores can't be compared.
 - The client sends a `traceparent` header, so that a conversation has one trace ID. The agent's host continues it. Check that after an upgrade.
 - Traces hold restricted passages unless `TRACE_CONTENT` is false. Don't give anyone a role on the logs without asking the owner.
 - Foundry refuses a request with a null field. Leave the field out with `omit` from the `openai` package.
@@ -113,9 +107,25 @@ If a change would weaken one of these, stop and ask the owner.
 - `az bicep build --file infra/main.bicep --stdout`, and the same for `infra/mcp-server.bicep`, must give no warnings.
 - `pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly` asks Azure whether it would accept the deployment.
 - `make test` runs against the deployed system, and switches your access while it runs. Never skip or weaken a test to make it pass.
-- `make evaluate` scores the agent, and switches your access in the same way. Don't lower a limit or drop a question to make a version pass.
 - Say plainly what was tested in Azure and what wasn't.
 
 ## Writing
 
 Guides are short and in plain language, for someone new to the topic. Say what a thing is before its name, and spell out what to expect after a command.
+
+Every guide in `docs/` and `labs/` teaches its topic. The reader has never worked with it, and wants to learn it, not to read the status of this repo. Use the same structure each time, and leave out a section only if the topic has nothing for it:
+
+1. **Introduce it.** What it is, what problem it solves, and one small example.
+2. **How it is used.** Who uses it, when, and for what.
+3. **Common strategies.** The usual ways to do it in the industry, when to choose each, and the words people use.
+4. **Set it up in this project.** Real steps, with the reason for each.
+5. **Run it locally.** The command, what to expect, and how to read the result.
+6. **Run it in CI/CD.** How teams automate it, and what is different here.
+7. **Run it continuously.** How it works on live use, after a release.
+
+Rules for all guides:
+
+- Explain the idea first, and bring in this project as the example.
+- Keep status out of guides: what is built, planned or confirmed belongs in `docs/agenda.md`. If a step can't be done yet, say so at that step in one sentence.
+- Stay on the topic. Don't bring in another guide's subject, beyond a link.
+- Run the code in a guide before you call it done, and tell the owner what you couldn't run.

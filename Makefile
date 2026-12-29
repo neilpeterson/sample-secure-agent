@@ -1,8 +1,6 @@
 # The everyday commands. Run "make" to see the list. The README lists the scripts you need less often.
 
 PYTHON := .venv/bin/python
-# How often "make evaluate" asks each question.
-TIMES := 3
 
 # Which settings file to use. "make deploy TENANT=lab" uses .env.lab instead of .env.
 ifdef TENANT
@@ -12,7 +10,7 @@ ENV_FILE ?= .env
 export ENV_FILE
 
 .DEFAULT_GOAL := help
-.PHONY: help deploy chat play approve test evaluate reset destroy
+.PHONY: help deploy chat play approve test reset destroy
 
 help: ## Show this list
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-17s %s\n", $$1, $$2 }' Makefile
@@ -28,9 +26,6 @@ play: ## Switch who you are: AS=engineer or AS=security
 
 test: ## Prove the security rules: access, approvals, and no tokens in traces
 	@$(PYTHON) -m pytest tests
-
-evaluate: ## Score the agent, and compare it with the version before
-	@$(PYTHON) evals/run.py --times $(TIMES)
 
 approve: ## Decide on other people's requests, as an approver
 	@$(PYTHON) src/client/approve.py

@@ -61,14 +61,6 @@ The model has no part in this. It can't see your tokens, and they aren't written
 
 The client also makes up a trace ID for each conversation and sends it along. Every step is recorded under that ID, and [Read a trace](4-read-a-trace.md) shows how to follow it.
 
-## What happens when you evaluate
-
-1. `evals/run.py` asks every question through the same client code as the chat, first as the security team and then as an engineer.
-2. It saves each answer on your machine, with the tools that were used, the passages that were found and the tokens that were spent.
-3. `checks.py` decides what plain code can decide, such as whether the engineer got anything from a restricted guide.
-4. `judge.py` sends the recorded answers to an evaluation in Foundry, where a model scores the rest. It never sends a user token.
-5. `report.py` compares the scores with the limits and with the version before.
-
 ## Where things are stored
 
 | What | Where |
@@ -78,7 +70,6 @@ The client also makes up a trace ID for each conversation and sends it along. Ev
 | Findings, requests, approvals and changes | One table in Azure Storage |
 | Made-up logs of the services | A Log Analytics workspace of their own, so that the MCP server can't read the traces |
 | Traces | Application Insights, kept for 30 days |
-| Evaluation results | `evals/results/` on your machine, and the Foundry project |
 | Your settings | `.env` on your machine |
 
 ## Identities
