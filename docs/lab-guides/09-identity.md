@@ -1,6 +1,6 @@
-# Lab 5. Identity
+# 9. Identity
 
-> **Planned.** Nothing here is built yet. It needs the agent in [your lab tenant](../docs/0-deploy-step-by-step.md#more-than-one-tenant).
+> **Planned.** Nothing here is built yet. It needs the agent in [your lab tenant](../setup/deploy-step-by-step.md#more-than-one-tenant).
 
 Entra gives agents an identity of their own, called an agent ID. Our agent already has one, because Foundry made it when the agent was published. In this lab you find out what it can do, take away what it doesn't need, and let Entra block it.
 
@@ -16,7 +16,7 @@ Entra gives agents an identity of their own, called an agent ID. Our agent alrea
 
 | Part | How |
 | --- | --- |
-| The app registration that [you made by hand](../docs/2a-register-the-app.md), and a second one only for approvals | Bicep, with the [Graph extension](https://learn.microsoft.com/graph/templates/bicep/overview-bicep-templates-for-graph) |
+| The app registration that [you made by hand](../setup/register-the-app.md), and a second one only for approvals | Bicep, with the [Graph extension](https://learn.microsoft.com/graph/templates/bicep/overview-bicep-templates-for-graph) |
 | A list of what every identity can really do | Script |
 | A sponsor for the agent: the person who answers for it | Script |
 | A Conditional Access policy for the agent, first in report-only mode | Script if Graph allows it. The docs show only the portal |

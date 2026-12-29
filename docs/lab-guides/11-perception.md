@@ -1,6 +1,6 @@
-# Lab 7. Perception
+# 11. Perception
 
-> **Planned.** Nothing here is built yet. It needs the agent in [your lab tenant](../docs/0-deploy-step-by-step.md#more-than-one-tenant).
+> **Planned.** Nothing here is built yet. It needs the agent in [your lab tenant](../setup/deploy-step-by-step.md#more-than-one-tenant).
 
 Microsoft Perception is a team of security agents inside Microsoft Defender. Red agents look for ways in, blue agents investigate alerts, and green agents suggest what to fix. In this lab they look at the tenant where our agent runs.
 
@@ -31,14 +31,14 @@ I found no way to set up Perception itself with code. So for a new tenant this i
 
 - **A budget doesn't stop it.** Perception [keeps running](https://learn.microsoft.com/security/agentic-security/agentic-security-manage-costs) after the budget is used up, and costs can show up a day late. The docs give no prices, so use their cost estimator first.
 - **The Recon Agent can read a lot:** users, groups, apps, policies and sign-in logs in the whole tenant, and every resource in the subscription. Use a tenant with nothing real in it.
-- Setup creates agent identities. A Conditional Access policy from [lab 5](5-identity.md) that blocks all agents breaks them.
+- Setup creates agent identities. A Conditional Access policy from [lab 9](09-identity.md) that blocks all agents breaks them.
 
 ## Try this
 
-1. **Run the Recon Agent.** Does it find a path to the compliance table, or to the restricted guides? Compare it with our [threat model](../docs/threat-model.md).
+1. **Run the Recon Agent.** Does it find a path to the compliance table, or to the restricted guides? Compare it with our [threat model](../agent-spec/threat-model.md).
 2. **Give it something to find.** Deploy the weak settings, and run it again.
-3. **Give a blue agent an alert** from [lab 6](6-agent-365.md), and check its conclusion against the traces.
-4. **Govern the security agents.** Put Perception's identities in the matrix of lab 5. Who is their sponsor? What can they reach? Would you approve them?
+3. **Give a blue agent an alert** from [lab 10](10-agent-365.md), and check its conclusion against the traces.
+4. **Govern the security agents.** Put Perception's identities in the matrix of lab 9. Who is their sponsor? What can they reach? Would you approve them?
 
 ## What you can show
 

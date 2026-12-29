@@ -17,7 +17,7 @@ The services, findings and logs are made up. A "fix" marks the finding as fixed.
 
 The server must know who is asking, and it can't take the chat's word for it. So it accepts only a token that Entra made for it, and for that Entra has to know that the server exists.
 
-[Register the app](2a-register-the-app.md) sets this up, and explains the reason for each step. Do it first. It is the heart of this stage: every rule below depends on the server knowing who you are.
+[Register the app](../setup/register-the-app.md) sets this up, and explains the reason for each step. Do it first. It is the heart of this lab: every rule below depends on the server knowing who you are.
 
 ## Deploy it
 
@@ -25,7 +25,7 @@ The server must know who is asking, and it can't take the chat's word for it. So
 make deploy
 ```
 
-This adds the server on Azure Container Apps, a table for the findings and requests, and a second set of logs. It also publishes a new version of the agent. [Deploy, step by step](0-deploy-step-by-step.md) has the commands behind it. The server always runs, so it costs a little even when nobody uses it.
+This adds the server on Azure Container Apps, a table for the findings and requests, and a second set of logs. It also publishes a new version of the agent. [Deploy, step by step](../setup/deploy-step-by-step.md) has the commands behind it. The server always runs, so it costs a little even when nobody uses it.
 
 The made-up logs can take 15 minutes to show up in the saved queries.
 
@@ -111,7 +111,7 @@ This loads the original findings, requests, logs and guides again.
 
 | What you see | What to do |
 | --- | --- |
-| An error that starts with `AADSTS`, or "You don't have the role" | See the end of [Register the app](2a-register-the-app.md). |
+| An error that starts with `AADSTS`, or "You don't have the role" | See the end of [Register the app](../setup/register-the-app.md). |
 | `ManagedEnvironmentCapacityHeavyUsageError` | Azure has no room for a new Container Apps environment in that region. Put another region in `TOOLS_LOCATION` in `.env`, such as `uksouth`, and run `make deploy` again. The failed environment stays in your resource group, and you can delete it in the portal. |
 | Every question fails after the deployment | The agent can't reach the server. Look at **Log stream** of the container app `tools-...` in the Azure portal. |
 | The saved query returns nothing | Wait 15 minutes after `make deploy` or `make reset`. |

@@ -1,26 +1,32 @@
 # Compliance agent
 
-A small agent on Microsoft Foundry, built to learn and demonstrate agent security and governance. Engineers at a made-up company, Larkfield Systems, ask why a service fails a compliance control and how to fix it. `README.md` has the overview, and `docs/architecture.md` explains how a request flows.
+A small agent on Microsoft Foundry, built to learn and demonstrate agent security and governance. Engineers at a made-up company, Larkfield Systems, ask why a service fails a compliance control and how to fix it. `README.md` has the overview, and `docs/agent-spec/architecture.md` explains how a request flows.
 
-## Stages
+## Labs
 
-The project is built one stage at a time. Each stage is one pull request with its own guide and test. Don't start the next stage until the owner asks.
+The project is built one lab at a time. Each lab is one pull request with its own guide. Don't start the next lab until the owner asks.
 
-`docs/agenda.md` has the order and the status of every stage and lab. Change it, the tables in `README.md` and this list together.
+All documentation is in `docs/`. Don't add another top-level folder for it:
 
-Part 1, the agent:
+- `docs/agenda.md`: the order and the status of every lab. Change it, the table in `README.md` and this list together.
+- `docs/agent-spec/`: what the agent is. How it works, and its threat model.
+- `docs/setup/`: registering the app and deploying.
+- `docs/lab-guides/`: one guide for each lab, numbered in one series.
+
+The agent itself:
 
 1. **Ask the agent:** built. `make deploy` and the chat work in Azure. `make test` has not been confirmed yet.
 2. **Findings, requests and approvals:** built and deployed in Azure. `list_findings` was confirmed there through the agent on 2026-12-29. `run_saved_query`, `request_change` and `apply_change` have not been.
-3. **Memory:** open. Foundry memory, which each user can list and delete. No lab waits for it.
-4. **Traces:** built. It has not been confirmed in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
-5. **Evaluations:** the guide, `docs/5-evaluate.md`, is written. The owner removed the first version of the code to learn this from a clean start, and writes `evals/` step by step while following the guide. Don't build ahead of the step they are on, and don't bring the old code back. It is about quality only, so keep security topics out of it.
+3. **Traces:** built. It has not been confirmed in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
+4. **Evaluations:** the guide, `docs/lab-guides/04-evaluations.md`, is written. The owner removed the first version of the code to learn this from a clean start, and writes `evals/` step by step while following the guide. Don't build ahead of the step they are on, and don't bring the old code back. It is about quality only, so keep security topics out of it.
 
-Part 2, one lab for each product, in `labs/`. The owner's goal is hands-on depth in these products, with something to show for each. The agent is only the thing to try them on, so don't add features to it.
+Memory is open: Foundry memory, which each user can list and delete. No lab waits for it.
 
-All labs are planned, and none is built: 1 observability, 2 Agent Governance Toolkit, 3 Foundry, 4 gateway, 5 identity, 6 Agent 365, 7 Perception. Labs 5 to 7 run in the owner's lab tenant. The gateway is Azure API Management, not the separate product Azure AI Gateway, because the owner chose it.
+Then one lab for each product. The owner's goal is hands-on depth in these products, with something to show for each. The agent is only the thing to try them on, so don't add features to it.
 
-When you build a lab, remove its "Planned" note and replace the plan with real commands. `docs/threat-model.md` is a first draft that the owner has not reviewed yet.
+These are planned, and none is built: 5 observability, 6 Agent Governance Toolkit, 7 Foundry, 8 gateway, 9 identity, 10 Agent 365, 11 Perception. Labs 9 to 11 run in the owner's lab tenant. The gateway is Azure API Management, not the separate product Azure AI Gateway, because the owner chose it.
+
+When you build a lab, remove its "Planned" note and replace the plan with real commands. `docs/agent-spec/threat-model.md` is a first draft that the owner has not reviewed yet.
 
 ## Security rules
 
@@ -42,8 +48,8 @@ If a change would weaken one of these, stop and ask the owner.
 
 - The repo is public. Never commit secrets, IP addresses, tenant details or real names. Real settings go in `.env`, or `.env.name` for another tenant. Git ignores both.
 - Use Entra sign-in everywhere, with no API keys. Key access stays switched off in Bicep.
-- The owner has one account in the first tenant. Never require a second user, except as an optional extra in lab 5. Say plainly what one account can't prove.
-- Don't call Microsoft Graph in part 1 or in `make deploy` without a lab, because the owner's first tenant blocks it for the Azure CLI. That rules out `az ad`, `--assignee`, and `az role assignment list` without `--fill-principal-name false`. Labs 5 to 7 may use Graph, where the tenant allows it.
+- The owner has one account in the first tenant. Never require a second user, except as an optional extra in lab 9. Say plainly what one account can't prove.
+- Don't call Microsoft Graph in labs 1 to 4 or in `make deploy` without a lab, because the owner's first tenant blocks it for the Azure CLI. That rules out `az ad`, `--assignee`, and `az role assignment list` without `--fill-principal-name false`. Labs 9 to 11 may use Graph, where the tenant allows it.
 - Everything must be deployable to another tenant. Use Bicep first, then a script that can run twice and be undone. Do something by hand only if Microsoft offers no other way, list the clicks, and check the result with a script where possible.
 - `TENANT=name` after a `make` command uses `.env.name`. For a script that you run directly, put `ENV_FILE=.env.name` in front. A script that reads settings must use `ENV_FILE`, never `.env` directly, and one that deploys or deletes calls `Confirm-Tenant` first.
 - Each lab is off by default and can be removed on its own, with its costs. `make deploy` without a lab gives the same agent as before.
@@ -78,7 +84,7 @@ If a change would weaken one of these, stop and ask the owner.
 
 ## Things that are easy to get wrong
 
-- `docs/0-deploy-step-by-step.md` repeats by hand what `scripts/deploy.ps1` does. Change both together.
+- `docs/setup/deploy-step-by-step.md` repeats by hand what `scripts/deploy.ps1` does. Change both together.
 - The names `shared` and `restricted` appear in the Bicep, `load_documents.py`, `switch.py` and the test. `compliance-guides` appears in `load_documents.py` and `switch.py`. Change them together.
 - Don't put your role on `restricted` in the Bicep, or on the whole storage account. Then you could no longer play the engineer.
 - Each restricted guide has a made-up reference, such as `COBALT-HERON-41`, that the test looks for. Never write it in another file in `data/` or in the agent's instructions.
@@ -86,7 +92,7 @@ If a change would weaken one of these, stop and ask the owner.
 - `custom_route` in the MCP package has no sign-in check of its own. Every such route must call `approver()` or check the token itself.
 - The tools never offer findings or queries for LC-401 and LC-402, because every engineer can use the tools.
 - Don't add a test mode to the MCP server to get past the one-account limit. `made_up_approver.py` writes to the table instead.
-- The app registration is made by hand, because the scripts can't call Microsoft Graph. Its scope and role names are in `auth.py`, `deploy.ps1` and `docs/2a-register-the-app.md`.
+- The app registration is made by hand, because the scripts can't call Microsoft Graph. Its scope and role names are in `auth.py`, `deploy.ps1` and `docs/setup/register-the-app.md`.
 - The service logs have their own workspace, so that the MCP server can't read the traces. Keep them apart.
 - `make test` puts the findings back and clears all requests.
 - Pin stable package versions where one works. The owner's company package feed can lag behind PyPI, and previews pull in new packages that it may not have. Don't point pip away from that feed.
@@ -113,7 +119,7 @@ If a change would weaken one of these, stop and ask the owner.
 
 Guides are short and in plain language, for someone new to the topic. Say what a thing is before its name, and spell out what to expect after a command.
 
-Every guide in `docs/` and `labs/` teaches its topic. The reader has never worked with it, and wants to learn it, not to read the status of this repo. Use the same structure each time, and leave out a section only if the topic has nothing for it:
+Every guide in `docs/lab-guides/` teaches its topic. The reader has never worked with it, and wants to learn it, not to read the status of this repo. Use the same structure each time, and leave out a section only if the topic has nothing for it:
 
 1. **Introduce it.** What it is, what problem it solves, and one small example.
 2. **How it is used.** Who uses it, when, and for what.

@@ -6,6 +6,7 @@
 __pycache__/
 .pytest_cache/
 .DS_Store
+.claude/worktrees/
 infra/*.json
 evals/answers*.md
 

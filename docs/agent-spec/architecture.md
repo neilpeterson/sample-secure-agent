@@ -1,6 +1,6 @@
 # How it works
 
-This page describes what is built today, which is stages 1, 2, 4 and 5.
+This page describes what is built today, which is the agent, its tools and its traces.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ flowchart LR
 
 1. The model chooses a tool, and fills in the service, the control, the kind of change and the reason. No tool has a field for who you are.
 2. `compliance_tools.py` sends the call to the MCP server, with your token.
-3. The server's `auth.py` checks the token, as [Register the app](2a-register-the-app.md) explains: Entra signed it, it is for this server and still valid, and you have the role `Tools.Use`. Your ID comes from the token.
+3. The server's `auth.py` checks the token, as [Register the app](../setup/register-the-app.md) explains: Entra signed it, it is for this server and still valid, and you have the role `Tools.Use`. Your ID comes from the token.
 4. `store.py` saves the request under your ID, as pending.
 5. An approver runs `make approve`, which calls the server directly. The server checks the role `Requests.Approve`, and refuses if the request is the approver's own.
 6. When you ask to apply the change, `store.py` looks for an approved request with your ID and the same service, control and change. It updates the request and the finding together, so an approval works once.
@@ -57,9 +57,9 @@ To give another person the restricted guides, give them the role Storage Blob Da
 
 You have one account and play both people. `src/client/switch.py` takes that role away to make you an engineer, and gives it back to make you the security team. The restricted guides follow the role, so the agent needs no list of who is on which team.
 
-The model has no part in this. It can't see your tokens, and they aren't written to the traces. The passages are, so whoever can read the logs can read restricted text there. [Read a trace](4-read-a-trace.md) explains the choices.
+The model has no part in this. It can't see your tokens, and they aren't written to the traces. The passages are, so whoever can read the logs can read restricted text there. [Read a trace](../lab-guides/03-traces.md) explains the choices.
 
-The client also makes up a trace ID for each conversation and sends it along. Every step is recorded under that ID, and [Read a trace](4-read-a-trace.md) shows how to follow it.
+The client also makes up a trace ID for each conversation and sends it along. Every step is recorded under that ID, and [Read a trace](../lab-guides/03-traces.md) shows how to follow it.
 
 ## Where things are stored
 

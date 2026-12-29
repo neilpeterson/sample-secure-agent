@@ -1,4 +1,4 @@
-# 2a. Register the app
+# Register the app
 
 The MCP server can request and apply changes in your name. So before it does anything, it must know for certain who is calling. This guide sets that up in Entra, Microsoft's sign-in service, and explains why each step is there. It takes about 10 minutes, and you do it once.
 
@@ -157,6 +157,6 @@ If you remove your `Requests.Approve` role and sign in again, the second command
 | `AADSTS500011` | Entra doesn't know the address | Check the client ID in `.env`, and step 2 |
 | `AADSTS65001` | The Azure CLI isn't approved | Repeat step 4, and check that the scope is ticked. Then wait a few minutes |
 | "You don't have the role" | The role isn't in your token | Repeat steps 5 and 6, then run `az login` again |
-| Your organization refuses a step | It has its own rules for apps | Ask an administrator. This stage can't work without the registration |
+| Your organization refuses a step | It has its own rules for apps | Ask an administrator. Lab 2 can't work without the registration |
 
-Next, go back to [Findings, requests and approvals](2-findings-and-requests.md).
+Next, go back to [Findings, requests and approvals](../lab-guides/02-findings-and-requests.md).

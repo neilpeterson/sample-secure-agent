@@ -1,4 +1,4 @@
-# 0. Deploy, step by step
+# Deploy, step by step
 
 Read this before you deploy for the first time. It shows every step that `make deploy` takes, with the commands.
 
@@ -13,7 +13,7 @@ You need:
 - Python 3.11 or later. The one that comes with macOS is older, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/)
 - [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), but only for the `make` commands
 
-- An app registration, so that the compliance tools know who you are. Make it first, with [Register the app](2a-register-the-app.md)
+- An app registration, so that the compliance tools know who you are. Make it first, with [Register the app](register-the-app.md)
 
 You don't need Docker, because Azure builds the containers.
 
@@ -40,7 +40,7 @@ Load the settings into this window.
 set -a; source .env; set +a
 ```
 
-Check that you can get a token for your app registration. This prints the time it ends. If it fails, or if you don't have both roles yet, nothing in stage 2 will work.
+Check that you can get a token for your app registration. This prints the time it ends. If it fails, or if you don't have both roles yet, nothing in lab 2 will work.
 
 ```
 az account get-access-token --scope "api://$TOOLS_APP_ID/.default" --query expiresOn --output tsv
@@ -215,7 +215,7 @@ Each tenant gets its own settings file. Add `TENANT=lab` to a `make` command, an
    cp -n .env.example .env.lab
    ```
 
-3. [Register the app](2a-register-the-app.md) in that tenant, and put its ID in `.env.lab`. Every tenant needs a registration of its own.
+3. [Register the app](register-the-app.md) in that tenant, and put its ID in `.env.lab`. Every tenant needs a registration of its own.
 4. Deploy, and use it.
 
    ```
@@ -240,4 +240,4 @@ In the [Azure portal](https://portal.azure.com), open your resource group.
 
 In the [Foundry portal](https://ai.azure.com), open the project `agents`. Your agent is under **Build > Agents**.
 
-Next, [ask the agent something](1-ask-the-agent.md).
+Next, [ask the agent something](../lab-guides/01-ask-the-agent.md).

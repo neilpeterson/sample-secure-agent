@@ -11,7 +11,7 @@ The only difference is one Azure role, on the storage container that holds the r
 
 ## Deploy it
 
-To see what happens in these steps, or to run them by hand, read [Deploy, step by step](0-deploy-step-by-step.md) first.
+To see what happens in these steps, or to run them by hand, read [Deploy, step by step](../setup/deploy-step-by-step.md) first.
 
 1. Sign in, and make sure that the right subscription is selected.
 
@@ -20,7 +20,7 @@ To see what happens in these steps, or to run them by hand, read [Deploy, step b
    az account show --query name
    ```
 
-2. Create your settings file, `.env`. The compliance tools need an app registration, so make one with [Register the app](2a-register-the-app.md), and put its ID in this file.
+2. Create your settings file, `.env`. The compliance tools need an app registration, so make one with [Register the app](../setup/register-the-app.md), and put its ID in this file.
 
    ```
    cp -n .env.example .env
