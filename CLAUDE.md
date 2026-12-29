@@ -14,7 +14,7 @@ Part 1, the agent:
 2. **Findings, requests and approvals:** built and deployed in Azure. `list_findings` was confirmed there through the agent on 2026-12-29. `run_saved_query`, `request_change` and `apply_change` have not been.
 3. **Memory:** open. Foundry memory, which each user can list and delete. No lab waits for it.
 4. **Traces:** built. It has not been confirmed in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
-5. **Evaluations:** built for stages 1 and 2. It has not been confirmed in Azure yet. Scores for answers, tool use, safety and cost, compared between versions.
+5. **Evaluations:** the first version is built and has not been confirmed in Azure yet. `docs/5a-run-the-evaluation.md` explains it. `docs/5-evaluate.md` teaches evaluations from the start, and the reader writes `evals/golden.jsonl`, `evals/test_quality.py` and `evals/continuous.py` while following it, with DeepEval for tests and Foundry for live use. It is about quality only, so keep security topics out of it.
 
 Part 2, one lab for each product, in `labs/`. The owner's goal is hands-on depth in these products, with something to show for each. The agent is only the thing to try them on, so don't add features to it.
 
@@ -119,3 +119,20 @@ If a change would weaken one of these, stop and ask the owner.
 ## Writing
 
 Guides are short and in plain language, for someone new to the topic. Say what a thing is before its name, and spell out what to expect after a command.
+
+Every guide in `docs/` and `labs/` teaches its topic. The reader has never worked with it, and wants to learn it, not to read the status of this repo. Use the same structure each time, and leave out a section only if the topic has nothing for it:
+
+1. **Introduce it.** What it is, what problem it solves, and one small example.
+2. **How it is used.** Who uses it, when, and for what.
+3. **Common strategies.** The usual ways to do it in the industry, when to choose each, and the words people use.
+4. **Set it up in this project.** Real steps, with the reason for each.
+5. **Run it locally.** The command, what to expect, and how to read the result.
+6. **Run it in CI/CD.** How teams automate it, and what is different here.
+7. **Run it continuously.** How it works on live use, after a release.
+
+Rules for all guides:
+
+- Explain the idea first, and bring in this project as the example.
+- Keep status out of guides: what is built, planned or confirmed belongs in `docs/agenda.md`. If a step can't be done yet, say so at that step in one sentence.
+- Stay on the topic. Don't bring in another guide's subject, beyond a link.
+- Run the code in a guide before you call it done, and tell the owner what you couldn't run.

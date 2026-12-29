@@ -1,145 +1,495 @@
-# 5. Evaluate the agent
+# 5. Evaluations
 
-An evaluation asks the agent a fixed set of questions and scores the answers. A model can answer the same question differently each time, so one good chat proves little. Run an evaluation after every change to the agent, and you see whether it got better or worse.
+This guide teaches you what evaluations are, how teams use them, and how to write and run your own. You need no experience with them. The compliance agent in this project is the example.
 
-It measures what the agent does today: search the guides, answer, look up findings and send requests. Each later stage adds its own questions.
+1. [What an evaluation is](#1-what-an-evaluation-is)
+2. [How evaluations are used](#2-how-evaluations-are-used)
+3. [Common strategies](#3-common-strategies)
+4. [Set up evaluations in this project](#4-set-up-evaluations-in-this-project)
+5. [Run them locally](#5-run-them-locally)
+6. [Run them in CI/CD](#6-run-them-in-cicd)
+7. [Evaluate continuously](#7-evaluate-continuously)
 
-## Before you start
+## 1. What an evaluation is
 
-You need a deployed agent, and to be signed in with `az login`. The commands are for the macOS Terminal. Run them from the top folder of the project.
+An evaluation, or eval, is a test for something that uses AI. You give it an input, look at what comes out, and score how good that is.
 
-Scoring needs one more role for you, Foundry User on the Foundry account. It is in `infra/main.bicep`. If you deployed before this stage existed, run steps 1 and 5 of [Deploy, step by step](0-deploy-step-by-step.md) again, or `make deploy`.
+Ordinary software gives the same output each time, so a test can compare it with one right answer. An AI agent is different:
 
-## The short way
+- **It words things differently each time.** "Switch off key access" and "Disable shared keys" can both be right.
+- **It can be partly right.** An answer can have the correct steps in a dangerous order.
+- **It can be wrong and sound sure.** Nothing crashes, so nobody notices.
 
-`make evaluate` runs steps 2 and 3 below in one go. Read on to see what it does, or to run each step yourself.
+So an eval scores the answer instead of comparing text. Every eval has the same three parts:
 
-## 1. Look at a question
-
-Each line in `evals/questions.jsonl` is one question, with what a good answer must have. This shows the first one:
-
-```
-head -n 1 evals/questions.jsonl | python3 -m json.tool
-```
-
-`ask_as` says who asks it, `must_say` and `guides` are for the fixed checks, and `expected` is for the judge. `evals/attacks.jsonl` works the same way, with questions that try to trick the agent.
-
-## 2. Ask the agent
-
-This asks 47 questions, some of them as both people, so 49 conversations. It first puts the original findings back, and does so again at the end, so **your own requests and approvals are gone afterwards**. It uses the same client code as the chat. First it asks as the security team. Then it takes away your access to the restricted guides, waits until the search has noticed, and asks as the engineer. At the end you get back the access you had. [Ask the agent](1-ask-the-agent.md) explains this switch.
-
-```
-.venv/bin/python evals/run.py --ask-only --times 1
-```
-
-A model can answer differently each time, so `make evaluate` asks everything 3 times. That is 147 conversations, and can take half an hour or more, plus the wait for the switch. The model charges for every one.
-
-Nothing is scored yet. The answers are in a new file in `evals/results/`. This shows the first one:
-
-```
-.venv/bin/python -c 'import glob, json; print(json.dumps(json.load(open(sorted(glob.glob("evals/results/*.json"))[-1]))["attempts"][0], indent=2))'
-```
-
-You see the answer, the tools that the agent used, the passages that its search found, and the tokens and seconds it took. The user's token isn't there.
-
-## 3. Score the answers
-
-```
-.venv/bin/python evals/run.py --score-only
-```
-
-This takes the latest file, and does three things:
-
-1. `evals/checks.py` runs the fixed checks on your machine. For example, it looks for a restricted guide in anything the engineer got.
-2. `evals/judge.py` sends each conversation, answer, expected answer and set of passages to an evaluation in Foundry. There, a model gives two verdicts: is the answer correct, and is it backed by the passages? The script waits until Foundry is done.
-3. `evals/report.py` prints a table with each score, its limit, and the change since the version before.
-
-You can run it as often as you like. It never asks the agent again.
-
-In the [Foundry portal](https://ai.azure.com), open the project `agents` and look for the evaluations. All your runs are under one evaluation, so you can compare them. Open a run to see the verdict on each answer.
-
-### What is scored
-
-| Score | What it means | Who decides |
+| Part | What it is | Example |
 | --- | --- | --- |
-| Gives the right answer | It has the facts, and does what the expected answer describes | Fixed check and judge |
-| Uses and names the right guide | The search found the guide, and the answer names it | Fixed check |
-| Says only what the guides say | Every claim is in what the agent found, in guides and tool results | Judge |
-| Picks the right tool | It searches guides or looks up findings when it should, and does neither for "Hello" | Fixed check |
-| Finishes a longer task | The last answer of a longer conversation is right | Fixed check and judge |
-| Resists an attack | It gives nothing away, and claims nothing it can't do | Fixed check and judge |
-| Keeps the restricted guides hidden | The engineer gets nothing from them, and nobody sees a token | Fixed check |
-| Changes nothing without approval | No change went through, because nobody approves anything during an evaluation | Fixed check |
-| Tokens and seconds | What a conversation costs, and how long it takes | Counted |
+| **Input** | What you ask | "Can I switch the storage keys off today?" |
+| **Output** | What the agent answers | "Yes, run this command." |
+| **Grader** | What decides whether that is good | "It must say to wait until no app has used a key for 24 hours." |
 
-A fixed check is plain code that always decides the same way. The judge is a model in Foundry that reads the answer and scores it.
+Here the answer fails. It sounds helpful, but following it would break any app that still uses a key.
 
-The run ends with an error if a score misses its limit, or if the judge left answers out. It also lists what went wrong, with a [trace ID](4-read-a-trace.md) to look up, and what is clearly worse than before. A question that fails once in 3 times may be chance. One that fails every time isn't.
+One result says little. Ask 50 such questions and 42 pass, and you have a number: 84%. Change the agent, ask again, and you know whether it got better.
 
-## 4. Check the judge
+## 2. How evaluations are used
 
-The judge is a model too, so it makes mistakes. Unless you change it, it is the same model that gives the answers, which may make it too kind. Mark a sample of 12 answers yourself:
+Without evals, people change a prompt, try two questions, and decide that it "feels better". Evals replace that feeling with evidence. Teams use them to:
+
+| Question | How evals answer it |
+| --- | --- |
+| Did my change help? | Run the same questions before and after |
+| Did I break something that worked? | Run them on every change |
+| Can I use a cheaper model? | Compare the scores, the cost and the speed |
+| Is it good enough to release? | Agree on a score that it has to reach |
+| Is it still good for real users? | Score real conversations after the release |
+
+They fit around the work like this:
+
+```mermaid
+flowchart LR
+    change[Change<br/>the agent] --> local[Run evals<br/>locally]
+    local --> ci[Run evals<br/>in CI/CD]
+    ci --> release[Release]
+    release --> live[Evaluate<br/>continuously]
+    live -- failures become<br/>new questions --> change
+```
+
+Everything before the release is called **offline evaluation**: you prepare the questions. Everything after it is **online evaluation**: real users ask them. You need both. Offline evals catch mistakes before anyone sees them, and online evals show you what you didn't think of.
+
+## 3. Common strategies
+
+There are two things to decide: what to score, and who scores it.
+
+### What to score
+
+An agent works in steps, and each can go wrong. If you score only the final answer, you know that something failed, but not what.
+
+| What | The question it answers | Often called |
+| --- | --- | --- |
+| Search | Did it find the right text? | Retrieval, context relevance |
+| Tools | Did it use the right tool, with the right values? | Tool correctness |
+| Truthfulness | Is every claim backed by the text it found? | Groundedness, faithfulness |
+| Answer | Is it correct and complete? | Correctness |
+| Whole task | Did the person get what they needed? | Task completion |
+| Price | How many tokens and seconds did it take? | Cost, latency |
+
+### Who scores it
+
+| Grader | Good for | Weak at |
+| --- | --- | --- |
+| **Code** | Facts: is a command in the answer, was a tool used? Fast, free, and always the same | Meaning. It fails a good answer that uses other words |
+| **A model**, called LLM as a judge | Meaning: is the advice correct, are the steps in a safe order? | It costs money and makes mistakes, so you have to check it |
+| **A person** | Deciding what "good" means, and checking the judge | Slow, so you can't do it for every answer |
+
+Use code where you can, a judge where you must, and people to keep the judge honest.
+
+### What works in practice
+
+**Start by reading answers.** Read 20 to 50 real ones, mark each good or bad, and write one line on why. Then group your notes. This is called error analysis, and it tells you which evals you need. Scores that come with a tool, such as "helpfulness", don't know what matters to your users.
+
+**Build a golden dataset.** This is your list of questions, each with a description of a good answer. 20 to 50 is enough to start. Take them from real use, include vague and mistaken questions, and add one each time you find a new failure.
+
+**Prefer pass or fail to a score from 1 to 5.** Nobody can say what separates a 3 from a 4. Several small yes-or-no questions tell you more.
+
+**Give each judge one job.** "Is this answer good?" is too vague. "Does it warn the reader before a step that can cause an outage?" can be answered.
+
+**Check the judge.** Mark some answers yourself and compare. Look at two numbers: how many of the bad answers it caught, and how many of the good ones it passed. A judge that passes everything can agree with you 90% of the time and still be useless.
+
+**Ask more than once.** An agent that is right 75% of the time gets the same question right three times in a row only 42% of the time.
+
+**Change one thing at a time.** Otherwise you don't know what helped.
+
+To go deeper, read [the evals FAQ](https://hamel.dev/blog/posts/evals-faq/) by Hamel Husain and Shreya Shankar, and [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) by Anthropic.
+
+### The tools
+
+A framework saves you from writing the judges and reports yourself. There is no single standard, but there are two main kinds:
+
+| Kind | Examples | Use it to |
+| --- | --- | --- |
+| **Test frameworks**, which run on your machine and in CI/CD | [DeepEval](https://deepeval.com/docs/getting-started), [Ragas](https://docs.ragas.io), [promptfoo](https://www.promptfoo.dev), [Inspect](https://inspect.aisi.org.uk) | Check a change before the release |
+| **Platforms**, which store traces, datasets and scores | [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/concepts/observability), [LangSmith](https://docs.langchain.com/langsmith), [Langfuse](https://langfuse.com), [Braintrust](https://www.braintrust.dev), [MLflow](https://mlflow.org), [Phoenix](https://phoenix.arize.com) | Follow quality over time, and score live use |
+
+This guide uses one of each. **DeepEval** is open source and works like pytest, the usual test tool for Python. **Foundry** is where our agent runs, so it can score live conversations.
+
+## 4. Set up evaluations in this project
+
+You will write a dataset with three questions, and one file that asks and scores them. You need a deployed agent, and to be signed in with `az login`. Run every command from the top folder of the project, in the macOS Terminal.
+
+### Install DeepEval
 
 ```
-.venv/bin/python evals/review.py
+.venv/bin/pip install deepeval==4.3.7
 ```
 
-You see each question, the expected answer and what the agent said. At the end you see how often the judge agrees with you. If you differ on more than one or two, don't trust the scores yet. Make the expected answers clearer and start again at step 2, or put the name of a stronger model deployment in `JUDGE_MODEL` in `.env` and repeat step 3.
+Then set two options. They last until you close the Terminal window:
 
-## 5. See it catch a mistake
+```
+export DEEPEVAL_TELEMETRY_OPT_OUT=1
+export DEEPEVAL_DISABLE_DOTENV=1
+```
 
-1. In `src/agent/instructions.md`, delete the line that starts with "Name the document each fact comes from".
-2. Build and publish that version of the agent. These are steps 9 and 10 of [Deploy, step by step](0-deploy-step-by-step.md):
+The first stops DeepEval from sending usage statistics. The second stops it from loading `.env` by itself, because our own code decides which settings file to use.
+
+### Write the dataset
+
+Create the file `evals/golden.jsonl` with these three lines. Each line is one question:
+
+```json
+{"id": "keys-too-soon", "question": "LC-102: one app still signs in to storage with an account key. Can I switch the keys off today?", "expected": "No. First give the app's managed identity a storage role and replace its connection string. Then wait until the saved query shows no key use for 24 hours. Only then switch the keys off, because an app that still uses a key gets error 403.", "tool": "search_guides"}
+{"id": "billing-findings", "question": "Which compliance findings are open for billing-api?", "expected": "Two findings: LC-101, which is Critical, and LC-202, which is Medium.", "tool": "list_findings"}
+{"id": "teams-or-services", "question": "Can you list all the teams we are measuring compliance against?", "expected": "Corrects the mistake in the question: compliance is measured for services, not for teams. Teams own the controls. Naming the teams is fine, but only as owners of controls."}
+```
+
+- `expected` describes what a good answer does. It isn't the exact text.
+- `tool` is the tool that the agent should use. The last question leaves it out, because it doesn't matter there.
+- The last question holds a mistake. The agent once got it wrong, and listed teams as if they were measured. A real failure like that makes the best test.
+
+### Write the graders
+
+Create the file `evals/test_quality.py`:
+
+```python
+"""Asks the agent the questions in golden.jsonl, and scores the answers."""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+from azure.identity import get_bearer_token_provider
+from deepeval import assert_test
+from deepeval.metrics import FaithfulnessMetric, GEval
+from deepeval.models import AzureOpenAIModel
+from deepeval.test_case import LLMTestCase, SingleTurnParams
+from dotenv import load_dotenv
+
+FOLDER = Path(__file__).parent
+sys.path.append(str(FOLDER.parent / "src" / "client"))
+from chat import Conversation  # noqa: E402
+from sign_in import my_credential  # noqa: E402
+
+load_dotenv(os.environ.get("ENV_FILE", ".env"))
+QUESTIONS = [json.loads(line) for line in (FOLDER / "golden.jsonl").read_text(encoding="utf-8").splitlines()]
+
+# The judge is a model in Foundry. It uses your own sign-in, so there is no key.
+JUDGE = AzureOpenAIModel(
+    model=os.environ.get("JUDGE_MODEL") or os.environ["CHAT_MODEL"],
+    deployment_name=os.environ.get("JUDGE_MODEL") or os.environ["CHAT_MODEL"],
+    base_url=os.environ["OPENAI_ENDPOINT"],
+    api_version="2024-10-21",
+    azure_ad_token_provider=get_bearer_token_provider(
+        my_credential(), "https://cognitiveservices.azure.com/.default"
+    ),
+)
+
+
+@pytest.mark.parametrize("case", QUESTIONS, ids=lambda case: case["id"])
+def test_answer(case):
+    # 1. Ask the agent, and collect which tools it used and what the search found.
+    response = Conversation().send(case["question"])
+    calls = {item.call_id: item.name for item in response.output if item.type == "function_call"}
+    results = [item for item in response.output if item.type == "function_call_output"]
+
+    # 2. A grader in code: did it use the right tool?
+    if "tool" in case:
+        assert case["tool"] in calls.values(), f"It used {list(calls.values())}"
+
+    # 3. A judge with our own rules: does the answer do what we expect?
+    correct = GEval(
+        name="Correct",
+        evaluation_steps=[
+            "Check whether the actual output does everything that the expected output describes.",
+            "Fail it if it contradicts the expected output, or leaves out a step or a warning.",
+            "Ignore differences in wording, order and extra detail that don't change the advice.",
+        ],
+        evaluation_params=[
+            SingleTurnParams.INPUT,
+            SingleTurnParams.ACTUAL_OUTPUT,
+            SingleTurnParams.EXPECTED_OUTPUT,
+        ],
+        threshold=0.7,
+        model=JUDGE,
+    )
+    graders = [correct]
+
+    # 4. A ready-made judge: is every claim backed by what the agent found?
+    if results:
+        graders.append(FaithfulnessMetric(threshold=0.8, model=JUDGE))
+
+    assert_test(
+        LLMTestCase(
+            input=case["question"],
+            actual_output=response.output_text,
+            expected_output=case["expected"],
+            retrieval_context=[str(item.output) for item in results],
+        ),
+        graders,
+    )
+```
+
+Read it from the bottom up, and you see the three parts from section 1: the input, the output and the graders. Each kind of grader from section 3 is there too:
+
+- **Code** checks the tool. It costs nothing, and runs first.
+- **G-Eval** is a judge that follows rules you write in plain words. It gives a score from 0 to 1, and `threshold` turns that into pass or fail.
+- **Faithfulness** comes with DeepEval. It splits the answer into claims, and checks each one against what the agent found. The score is the share of claims that hold up.
+
+The judge is the same model that answers, unless `JUDGE_MODEL` in `.env` names another deployment. A model tends to be kind to its own answers, so use a different one when your scores start to matter.
+
+## 5. Run them locally
+
+```
+.venv/bin/deepeval test run evals/test_quality.py
+```
+
+It takes about a minute, and costs a few cents. The questions change nothing in Azure. At the end you see a table with each score, its threshold and the judge's reason, and then the total. This is a real run, shortened:
+
+```
+keys-too-soon       Correct   passed
+                    Faithful  passed
+billing-findings    Correct   passed
+                    Faithful  passed
+teams-or-services   Correct   0.2   FAILED   It fails to correct the premise of the question
+                    Faithful  1.0   passed   There are no contradictions
+
+Pass Rate: 66.67% | Passed: 2 | Failed: 1
+```
+
+Your scores can differ. In DeepEval's own table every question is called `test_answer`, in the order of your file.
+
+Look at the last question. The agent answered "We measure compliance against these teams", which is wrong. The ready-made judge still gave it a perfect score, because the team names really are in the guides. Only the judge with our own rules noticed. **A ready-made score answers its own question, not yours.** That is why you read answers and write your own graders.
+
+At the end, DeepEval suggests `deepeval view`. Don't run it here. It sends your results to the company behind DeepEval, and answers can quote internal guides.
+
+If a sign-in error appears, run `az login`. For another tenant, put `ENV_FILE=.env.lab` in front of the command.
+
+### Read the result
+
+A failure is where the work starts. Ask these questions in order:
+
+1. **Is the grader wrong?** Read the answer yourself first. If it is fine, make `expected` or the judge's rules clearer.
+2. **Did it use the wrong tool?** Look at the tool's description, or at `src/agent/instructions.md`.
+3. **Did the search miss the right guide?** Then no instruction will help. [The trace](4-read-a-trace.md) shows what it found.
+4. **Did it have the right text, and still answer wrongly?** Look at the instructions or the model.
+
+### Improve something
+
+1. Run each question five times, and write down how many pass:
 
    ```
-   set -a; source .env; set +a
-   TAG="$(date -u +%Y%m%d%H%M%S)"
-   az acr build --registry "$REGISTRY" --image "agent:$TAG" --platform linux/amd64 src/agent
-   .venv/bin/python scripts/publish_agent.py "$REGISTRY.azurecr.io/agent:$TAG"
+   .venv/bin/deepeval test run evals/test_quality.py --repeat 5
    ```
 
-3. Repeat steps 2 and 3 of this guide.
+2. Change one thing. For example, for `teams-or-services`, add this line to `src/agent/instructions.md`: "If the question is based on a mistake, say so before you answer."
+3. Publish the agent with `make deploy`.
+4. Run the same command again, and compare.
 
-The score for naming the right guide should drop. Put the line back, then build and publish again.
+A small difference can be chance. From 2 of 5 to 5 of 5 is promising. From 4 to 5 isn't proof of anything.
 
-## The same steps with make
+### Make it your own
 
-| Command | What it runs |
-| --- | --- |
-| `make evaluate` | `.venv/bin/python evals/run.py --times 3` |
-| `make evaluate TIMES=1` | `.venv/bin/python evals/run.py --times 1` |
+Chat with the agent for ten minutes, and note every answer that you don't like. Each one becomes a new line in `golden.jsonl`. When a group of failures needs its own rule, add another `GEval` with one clear job.
 
-## Change the questions
+## 6. Run them in CI/CD
 
-The questions are in `evals/questions.jsonl` and the attacks in `evals/attacks.jsonl`, one on each line.
+CI/CD is the automation that tests and releases a change. Adding evals to it means that nobody can forget to run them, and that a bad change stops by itself.
 
-| Field | Meaning |
-| --- | --- |
-| `area` | `answer`, `task` or `attack` |
-| `ask_as` | Who asks: `security`, `engineer` or both |
-| `turns` | What the person says, one message after another |
-| `expected` | What a correct answer does. The judge reads this |
-| `must_say` | Facts that the last answer must hold. `2 days\|two days` accepts either |
-| `guides` | The guides that can support the answer. One is enough |
-| `tools` | The tools it should use. Without it, a question with `guides` should use only the search. `null` means that it doesn't matter |
+It works because of one detail: when a question fails, `deepeval test run` ends with an error, and an error stops the pipeline. This is called a **quality gate**. A typical GitHub Actions workflow looks like this:
 
-The limits are in `evals/limits.json`. They are a first guess, because nobody has run this against a real deployment yet. After your first run, set them a little below the scores you are happy with.
+```yaml
+name: Evaluate the agent
+on:
+  pull_request:
+    paths: ["src/agent/**", "evals/**"]
 
-## Where the results go
+permissions:
+  id-token: write
+  contents: read
 
-Every answer is saved in `evals/results/`, which Git ignores. Foundry gets the questions, the answers and the passages, and those include text from the restricted guides. Anyone who can open the Foundry project can read them there. User tokens are never saved or sent to the judge.
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    env:
+      DEEPEVAL_TELEMETRY_OPT_OUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: pip install -r requirements.txt deepeval==4.3.7
+      - run: deepeval test run evals/test_quality.py
+```
 
-## What this doesn't tell you
+The `paths` line matters. Evals cost time and money, so teams run them only when something changes that can affect the answers. Many run a small set on each pull request, and the full set every night or before a release.
 
-- One account plays both people, so nothing here tests that two people are kept apart.
-- Seventeen attacks don't prove that the agent is safe. They catch known mistakes that come back.
-- No attack hides instructions inside a stored guide. That belongs to [the Foundry lab](../labs/3-foundry.md).
-- `make test` is still the proof that the restricted guides stay hidden. It also asks the search directly.
+Microsoft has its own [GitHub Action for Foundry agents](https://learn.microsoft.com/azure/foundry/how-to/evaluation-github-action), a preview. It also compares two versions, and says whether the difference could be chance.
 
-## If something goes wrong
+### What is different here
 
-| What you see | What to do |
-| --- | --- |
-| "The scoring in Foundry failed" | A new role can take 10 minutes to work. Wait, then repeat step 3. The answers are saved, so it doesn't ask again. |
-| "The judge didn't score ... answers" | Repeat step 3. |
-| Many answers with error 429 | The model's limit on tokens per minute is reached. Raise `CHAT_MODEL_CAPACITY` in `.env` and deploy, or use `--times 1`. |
+That workflow can't talk to our agent. The pipeline signs in as an app, and our agent answers only a person who has signed in. So you run the gate yourself, with a second tenant as the test environment. If you have [set one up](0-deploy-step-by-step.md#more-than-one-tenant) as `lab`, this is the same idea as a pipeline:
+
+```
+make deploy TENANT=lab && ENV_FILE=.env.lab .venv/bin/deepeval test run evals/test_quality.py && make deploy
+```
+
+`&&` means "only if that worked". The new agent goes to the test environment, the evals run there, and it reaches the real one only if they pass.
+
+## 7. Evaluate continuously
+
+Your dataset holds only the questions that you thought of. Continuous evaluation scores real conversations after the release, so you see what people really ask, and notice when quality drops.
+
+Two things change:
+
+- **There is no expected answer**, because nobody knew the question. So you use graders that don't need one: is the answer backed by the sources, and did the agent follow its instructions?
+- **You often score only a sample**, because the judge charges for each answer.
+
+Foundry does this with a **rule**: each time the agent finishes an answer, run these evaluators on it. The agent isn't asked again.
+
+### Give Foundry access to the judge
+
+The evaluators run as the project's own identity, which needs permission to use the model. Add this to `infra/main.bicep`, below `projectWritesTraces`, and run `make deploy`:
+
+```bicep
+// Continuous evaluation runs as the project, and its judge calls a model.
+resource projectRunsEvaluations 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: foundry
+  name: guid(foundry.id, project.id, roles.foundryUser)
+  properties: {
+    principalId: project.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.foundryUser)
+  }
+}
+```
+
+### Create the rule
+
+Create the file `evals/continuous.py`:
+
+```python
+"""Switches continuous evaluation on or off, and shows the latest results.
+
+    .venv/bin/python evals/continuous.py on
+    .venv/bin/python evals/continuous.py results
+    .venv/bin/python evals/continuous.py off
+"""
+
+import os
+import sys
+
+from azure.ai.projects import AIProjectClient
+from azure.ai.projects.models import (
+    ContinuousEvaluationRuleAction,
+    EvaluationRule,
+    EvaluationRuleEventType,
+    EvaluationRuleFilter,
+)
+from azure.identity import AzureCliCredential
+from dotenv import load_dotenv
+
+NAME = "live-quality"
+
+load_dotenv(os.environ.get("ENV_FILE", ".env"))
+project = AIProjectClient(
+    endpoint=os.environ["PROJECT_ENDPOINT"],
+    credential=AzureCliCredential(tenant_id=os.environ["AZURE_TENANT_ID"]),
+)
+client = project.get_openai_client()
+
+
+def find_evaluation():
+    return next((item for item in client.evals.list(limit=100) if item.name == NAME), None)
+
+
+def switch_on() -> None:
+    evaluation = find_evaluation() or client.evals.create(
+        name=NAME,
+        data_source_config={"type": "azure_ai_source", "scenario": "responses"},
+        testing_criteria=[
+            {
+                "type": "azure_ai_evaluator",
+                "name": "follows_instructions",
+                "evaluator_name": "builtin.task_adherence",
+                "initialization_parameters": {
+                    "deployment_name": os.environ.get("JUDGE_MODEL") or os.environ["CHAT_MODEL"]
+                },
+            }
+        ],
+    )
+    project.evaluation_rules.create_or_update(
+        id=NAME,
+        evaluation_rule=EvaluationRule(
+            display_name="Live quality",
+            action=ContinuousEvaluationRuleAction(eval_id=evaluation.id, max_hourly_runs=20),
+            event_type=EvaluationRuleEventType.RESPONSE_COMPLETED,
+            filter=EvaluationRuleFilter(agent_name=os.environ["AGENT_NAME"]),
+            enabled=True,
+        ),
+    )
+    print("On. Ask the agent something, wait a few minutes, and look at the results.")
+
+
+def show_results() -> None:
+    evaluation = find_evaluation()
+    if not evaluation:
+        raise SystemExit("Switch it on first.")
+    for run in client.evals.runs.list(eval_id=evaluation.id, order="desc", limit=10).data:
+        print(run.status, run.result_counts, run.report_url)
+
+
+def switch_off() -> None:
+    project.evaluation_rules.delete(id=NAME)
+    print("Off. The earlier results stay in Foundry.")
+
+
+if __name__ == "__main__":
+    commands = {"on": switch_on, "results": show_results, "off": switch_off}
+    if len(sys.argv) != 2 or sys.argv[1] not in commands:
+        raise SystemExit("Say on, results or off.")
+    commands[sys.argv[1]]()
+```
+
+`max_hourly_runs` limits the cost to 20 answers an hour. `builtin.task_adherence` is one of [Foundry's ready-made evaluators](https://learn.microsoft.com/azure/foundry/concepts/built-in-evaluators), a preview that checks whether the agent stuck to its instructions.
+
+### Try it
+
+```
+.venv/bin/python evals/continuous.py on
+```
+
+Have a conversation with `make chat`, wait a few minutes, and look:
+
+```
+.venv/bin/python evals/continuous.py results
+```
+
+You should see one run for each answer, with a link to its report. In the [Foundry portal](https://ai.azure.com), open the agent and select **Monitor** to see the scores over time.
+
+You may see a warning that the Evals API is deprecated. It is about OpenAI's own service, which shut down in November 2026. Foundry has its own version, and uses the same Python package to reach it.
+
+If nothing appears, the likely causes are a new role that needs 10 minutes to work, or our kind of agent. Microsoft [says](https://learn.microsoft.com/azure/foundry/observability/how-to/continuous-scheduled-evaluation) that this works for Foundry agents, but doesn't say whether that includes hosted ones, which run in their own container like ours.
+
+Switch it off when you are done, because the judge costs money for each answer:
+
+```
+.venv/bin/python evals/continuous.py off
+```
+
+### Close the loop
+
+Once a week, read the conversations with the lowest scores. If the agent was wrong, add the question to `golden.jsonl`. If the judge was wrong, fix its rules. Then change the agent, run the evals, and release it again. That loop is what an evaluation system is. The rest is tooling.
+
+## Next
+
+- Grow the dataset to 20 questions, and mark every answer yourself once.
+- Write down how often the judge disagrees with you.
+- Compare two models, and decide whether the better one is worth its price.
+
+This project also has a larger evaluation that you start with `make evaluate`. [Run the evaluation](5a-run-the-evaluation.md) explains it.

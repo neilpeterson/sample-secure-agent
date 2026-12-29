@@ -45,19 +45,19 @@ The project has two parts. Part 1 is the agent. Part 2 is one hands-on lab for e
 | [2. Findings, requests and approvals](docs/2-findings-and-requests.md) | An MCP server with the compliance database and saved queries. [Register the app](docs/2a-register-the-app.md) first |
 | 3. Memory | Remembers your preferences, and lets you see and delete them. Not built yet |
 | [4. Traces](docs/4-read-a-trace.md) | A guide to following one conversation from start to end |
-| [5. Evaluations](docs/5-evaluate.md) | Scores for how good, accurate and safe the agent is, on every version |
+| [5. Evaluations](docs/5-evaluate.md) | Learn evaluations: what they are, and how to run them locally, in CI/CD and on live use. [Run the evaluation](docs/5a-run-the-evaluation.md) has the commands of the first version |
 
 | Part 2: The labs | Product |
 | --- | --- |
 | [1. Observability](labs/1-observability.md) | Application Insights and Azure Monitor |
 | [2. Governance toolkit](labs/2-governance-toolkit.md) | Agent Governance Toolkit |
-| [3. Foundry](labs/3-foundry.md) | Red teaming, guardrails and evaluations |
+| [3. Foundry](labs/3-foundry.md) | Red teaming and guardrails |
 | [4. Gateway](labs/4-gateway.md) | Azure API Management |
 | [5. Identity](labs/5-identity.md) | Entra and Entra Agent ID |
 | [6. Agent 365](labs/6-agent-365.md) | Agent 365 |
 | [7. Perception](labs/7-perception.md) | Microsoft Perception |
 
-Part 1 is built, except memory. The labs are plans: they say what to build, how it is deployed and how to prove it. The [threat model](docs/threat-model.md) lists what can go wrong, and which lab works on it.
+Part 1 is built, except memory and the later steps of the evaluations. The labs are plans: they say what to build, how it is deployed and how to prove it. The [threat model](docs/threat-model.md) lists what can go wrong, and which lab works on it.
 
 ## Start here
 

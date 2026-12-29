@@ -127,7 +127,7 @@ az monitor log-analytics query --workspace "$WORKSPACE_ID" --analytics-query 'Ap
 
 ## 4. Follow a bad answer from an evaluation
 
-The evaluation in [stage 5](5-evaluate.md) shows a trace ID with each question that went wrong. Look it up in the same way. If the right guide isn't in `Found`, the search is the problem. If it is there but the answer is wrong, look at the instructions or the model.
+The evaluation in [stage 5](5a-run-the-evaluation.md) shows a trace ID with each question that went wrong. Look it up in the same way. If the right guide isn't in `Found`, the search is the problem. If it is there but the answer is wrong, look at the instructions or the model.
 
 ## 5. Check that no token is in there
 

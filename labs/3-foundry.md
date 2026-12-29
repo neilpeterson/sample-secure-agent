@@ -2,7 +2,7 @@
 
 > **Planned.** Nothing here is built yet.
 
-Foundry runs the agent, and has its own tools to attack it, protect it and score it. In this lab you measure how often an attack works, switch on the protection, and measure again. The share of attacks that work is called the attack success rate.
+Foundry runs the agent, and has its own tools to attack it and protect it. How good the answers are is a separate topic, in [Evaluations](../docs/5-evaluate.md). In this lab you measure how often an attack works, switch on the protection, and measure again. The share of attacks that work is called the attack success rate.
 
 ## What to build
 
