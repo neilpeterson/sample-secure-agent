@@ -1,6 +1,6 @@
 """Plays a made-up approver, who approves your own waiting requests.
 
-    make made-up-approval
+    .venv/bin/python scripts/made_up_approver.py
 
 You can't approve your own requests, and this project has only one account. This
 script writes the decision straight into the table, with your own storage role.

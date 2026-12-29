@@ -136,7 +136,10 @@ def wait_for(client, evaluation_id: str, run_id: str):
         if run.status == "completed":
             return run
         if run.status in ("failed", "canceled"):
-            raise SystemExit(f"The scoring in Foundry {run.status}: {run.error}. To try again, run: make score")
+            raise SystemExit(
+                f"The scoring in Foundry {run.status}: {run.error}. "
+                "To try again, run: .venv/bin/python evals/run.py --score-only"
+            )
         time.sleep(10)
     raise SystemExit("The scoring wasn't done after 30 minutes. Look at it in the Foundry portal.")
 

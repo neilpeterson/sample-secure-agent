@@ -2,7 +2,8 @@
 #
 #   make deploy
 #   make deploy TENANT=lab    the same, with the settings in .env.lab
-#   make check    only checks that the deployment should work, and installs the Python packages
+#   pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly
+#       only checks that the deployment should work, and installs the Python packages
 
 param([switch]$CheckOnly)
 

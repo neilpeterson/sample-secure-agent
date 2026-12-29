@@ -31,7 +31,7 @@ To use another tenant, run `az login --tenant` with its domain name or ID.
 Create your settings file, `.env`. Open it and fill in `TOOLS_APP_ID`, the client ID of your app registration. The other values work as they are, unless you want another region or name.
 
 ```
-make settings
+cp -n .env.example .env
 ```
 
 Load the settings into this window.
@@ -65,7 +65,7 @@ The agent uses a chat model to answer and an embedding model to search. Both mus
 az cognitiveservices model list --location "$AZURE_LOCATION" --query "[?model.name=='$CHAT_MODEL' || model.name=='$EMBEDDING_MODEL'].{model:model.name, version:model.version}" --output table
 ```
 
-Your subscription also needs free quota for them. `limit` minus `used` should be at least the two `CAPACITY` values in `.env`. If the list is empty, run `make check`, which looks up the exact quota names.
+Your subscription also needs free quota for them. `limit` minus `used` should be at least the two `CAPACITY` values in `.env`. If the list is empty, run `pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly`, which looks up the exact quota names.
 
 ```
 az cognitiveservices usage list --location "$AZURE_LOCATION" --query "[?contains(name.value, '$CHAT_MODEL') || contains(name.value, '$EMBEDDING_MODEL')].{quota:name.value, used:currentValue, limit:limit}" --output table
@@ -212,7 +212,7 @@ Each tenant gets its own settings file. Add `TENANT=lab` to a `make` command, an
 2. Create its settings file.
 
    ```
-   make settings TENANT=lab
+   cp -n .env.example .env.lab
    ```
 
 3. [Register the app](2a-register-the-app.md) in that tenant, and put its ID in `.env.lab`. Every tenant needs a registration of its own.

@@ -1,7 +1,7 @@
 """Switches you between the two people you play, by changing what you may read.
 
-    make play-engineer   you lose access to the restricted guides
-    make play-security   you get it back
+    make play AS=engineer   you lose access to the restricted guides
+    make play AS=security   you get it back
 
 You need only one account. What makes someone part of the security team is one
 Azure role on the storage container that holds the restricted guides. This file

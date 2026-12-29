@@ -48,7 +48,7 @@ Your own scripts write to that table too, so the first alert goes off for `make 
 
 - **Follow one question through three programs:** the client, the agent and the MCP server. Where does the time go?
 - **Break something on purpose**, such as the agent's role on the search. How long until you find the cause, using only the logs?
-- **Forge an approval** with `make made-up-approval`, and time the alert.
+- **Forge an approval** with `.venv/bin/python scripts/made_up_approver.py`, and time the alert.
 - **Set `TRACE_CONTENT` to `false`.** Which of your queries still work? This is the choice between privacy and evidence.
 
 ## What you can show

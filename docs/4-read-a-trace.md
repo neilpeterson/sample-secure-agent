@@ -85,7 +85,7 @@ AppGenAIContent
 | order by TimeGenerated asc
 ```
 
-Look at what was found for LC-401. If you played the security team, there is a passage from `lc-401-emergency-access.md`. After `make play-engineer`, the same question finds none.
+Look at what was found for LC-401. If you played the security team, there is a passage from `lc-401-emergency-access.md`. After `make play AS=engineer`, the same question finds none.
 
 **What did the MCP server do?** Its own record, under its own name:
 

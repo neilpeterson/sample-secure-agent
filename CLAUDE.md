@@ -45,11 +45,11 @@ If a change would weaken one of these, stop and ask the owner.
 - The owner has one account in the first tenant. Never require a second user, except as an optional extra in lab 5. Say plainly what one account can't prove.
 - Don't call Microsoft Graph in part 1 or in `make deploy` without a lab, because the owner's first tenant blocks it for the Azure CLI. That rules out `az ad`, `--assignee`, and `az role assignment list` without `--fill-principal-name false`. Labs 5 to 7 may use Graph, where the tenant allows it.
 - Everything must be deployable to another tenant. Use Bicep first, then a script that can run twice and be undone. Do something by hand only if Microsoft offers no other way, list the clicks, and check the result with a script where possible.
-- `TENANT=name` after a `make` command uses `.env.name`. A script that reads settings must use `ENV_FILE`, never `.env` directly, and one that deploys or deletes calls `Confirm-Tenant` first.
+- `TENANT=name` after a `make` command uses `.env.name`. For a script that you run directly, put `ENV_FILE=.env.name` in front. A script that reads settings must use `ENV_FILE`, never `.env` directly, and one that deploys or deletes calls `Confirm-Tenant` first.
 - Each lab is off by default and can be removed on its own, with its costs. `make deploy` without a lab gives the same agent as before.
 - Use made-up data only.
 - Prefer the fewest files and resources that work. Each file has one job and opens with a sentence that says what it is.
-- `make` is the way to run everything. A new command gets a target with a `##` description, a line in the README, and its real work in `scripts/` or `src/`.
+- `make` is for the everyday commands only, so keep the list short. Anything else is a script that you run directly, with a line in the README's second table. A new target needs a `##` description and a line in the README, and its real work goes in `scripts/` or `src/`.
 - Model and service addresses are settings, so that a gateway can be put in front later.
 - Default to Sweden Central. The MCP server has its own region, `TOOLS_LOCATION`, because Container Apps had no room there on 2026-12-28. Don't add a virtual network, because the owner's Azure policy refuses subnets with default outbound access. Don't use App Service, because the subscription has had no B1 quota.
 
@@ -111,7 +111,7 @@ If a change would weaken one of these, stop and ask the owner.
 ## Checking a change
 
 - `az bicep build --file infra/main.bicep --stdout`, and the same for `infra/mcp-server.bicep`, must give no warnings.
-- `make check` asks Azure whether it would accept the deployment.
+- `pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly` asks Azure whether it would accept the deployment.
 - `make test` runs against the deployed system, and switches your access while it runs. Never skip or weaken a test to make it pass.
 - `make evaluate` scores the agent, and switches your access in the same way. Don't lower a limit or drop a question to make a version pass.
 - Say plainly what was tested in Azure and what wasn't.

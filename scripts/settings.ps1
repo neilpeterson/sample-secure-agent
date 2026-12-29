@@ -10,7 +10,8 @@ $ProjectTag = 'sample-secure-agent'
 function Read-Settings {
     # Returns the values in .env as a hashtable.
     if (-not (Test-Path $EnvFile)) {
-        throw "There is no $(Split-Path $EnvFile -Leaf) file yet. Run ""make settings"" first, with the same TENANT."
+        $name = Split-Path $EnvFile -Leaf
+        throw "There is no $name file yet. Run ""cp -n .env.example $name"" first."
     }
     $settings = @{}
     foreach ($line in Get-Content $EnvFile) {

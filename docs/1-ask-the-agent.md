@@ -1,6 +1,6 @@
 # 1. Ask the agent
 
-In this guide you deploy the agent, ask it about a control, and see that the answer depends on what you may read. Run every command from the top folder of the project. `make` on its own lists them all.
+In this guide you deploy the agent, ask it about a control, and see that the answer depends on what you may read. Run every command from the top folder of the project. `make` on its own lists the everyday ones.
 
 You need only one account. With it, you play two people:
 
@@ -23,13 +23,13 @@ To see what happens in these steps, or to run them by hand, read [Deploy, step b
 2. Create your settings file, `.env`. The compliance tools need an app registration, so make one with [Register the app](2a-register-the-app.md), and put its ID in this file.
 
    ```
-   make settings
+   cp -n .env.example .env
    ```
 
 3. Check that your region, model quota and policies allow the deployment. This also installs the Python packages in `.venv`, and creates an empty resource group. Nothing here costs money.
 
    ```
-   make check
+   pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly
    ```
 
 4. Deploy. If the script stops, fix what it says and run it again.
@@ -57,7 +57,7 @@ Each answer names the document it came from. The last one comes from a restricte
 Take your access to the restricted guides away:
 
 ```
-make play-engineer
+make play AS=engineer
 ```
 
 It removes your role from the container, then asks the search until it stops showing you the restricted guides. Azure and the search remember old access for a while, so this can take 10 minutes or more. These are the commands behind it:
@@ -73,7 +73,7 @@ Run `make chat` again and ask the same three questions. The first two answers ar
 Then take your access back:
 
 ```
-make play-security
+make play AS=security
 ```
 
 This is the command behind it:

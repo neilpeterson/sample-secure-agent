@@ -69,7 +69,7 @@ You have only one account, so someone made up has to approve yours:
 .venv/bin/python scripts/made_up_approver.py
 ```
 
-`make made-up-approval` runs the same command. It writes the decision straight into the table, with your own storage role, and signs it "Sam (made-up approver)". The server has no test mode that could be misused for this.
+This writes the decision straight into the table, with your own storage role, and signs it "Sam (made-up approver)". The server has no test mode that could be misused for this.
 
 Open the chat again and say:
 
@@ -97,7 +97,7 @@ Now it works. The finding says `exception`, with an end date. Ask for the same c
 
 - That two real people are kept apart. Robin and Sam are only names in the table.
 - That someone without the approver role is refused. You have both roles. To see it, remove `Requests.Approve` from yourself in Entra, sign in again and run `make approve`.
-- That nobody can forge an approval. **Whoever can write to the table can**, and `make made-up-approval` shows how. In a real company, only the server would have that access.
+- That nobody can forge an approval. **Whoever can write to the table can**, and `scripts/made_up_approver.py` shows how. In a real company, only the server would have that access.
 
 ## Put it back
 
