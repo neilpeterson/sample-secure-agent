@@ -2,8 +2,6 @@
 
 This page is the plan for the whole project. Part 1 is a small agent, and how to tell whether it does its job well. Part 2 is one hands-on lab for each Microsoft product that secures or governs agents. The agent is only the thing to try them on, so it gets no new features.
 
-**Next: stage 5, evaluations.**
-
 ## Part 1: The agent
 
 | Stage | What it does | Status |
@@ -12,7 +10,7 @@ This page is the plan for the whole project. Part 1 is a small agent, and how to
 | [2. Findings, requests and approvals](2-findings-and-requests.md) | Tools that act, and approvals that the chat can't replace | Built, deployed in Azure. Only `list_findings` has been tried there |
 | 3. Memory | Remembers your preferences | **Open.** Not built, and no lab waits for it |
 | [4. Traces](4-read-a-trace.md) | Every step of a conversation, under one ID | Built, not confirmed in Azure |
-| [5. Evaluations](5-evaluate.md) | How good the answers are, before a release and in live use | First version [built](5a-run-the-evaluation.md), not confirmed in Azure. The guide teaches evaluations with DeepEval and Foundry's continuous evaluation, and you write that code as you go |
+| [5. Evaluations](5-evaluate.md) | How good the answers are, before a release and in live use | **Next.** The guide is ready, and you write the code as you follow it |
 
 ## Part 2: The labs
 

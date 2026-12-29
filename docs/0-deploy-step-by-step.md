@@ -227,8 +227,6 @@ Each tenant gets its own settings file. Add `TENANT=lab` to a `make` command, an
 
 To run the commands on this page by hand, first run `export ENV_FILE=.env.lab`, and write `.env.lab` wherever the page says `.env`.
 
-`make evaluate` compares with the latest results in `evals/results/`, whichever tenant they came from. Move the files of one tenant away before you evaluate the other.
-
 `make destroy` doesn't remove the app registration. Delete it in the Entra admin center.
 
 ## Look at the result

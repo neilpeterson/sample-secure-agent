@@ -38,7 +38,7 @@ This project already has a strong rule: `apply_change` needs a recorded approval
 5. **Its own red team scan**, `agt red-team scan`. Compare it with Foundry's in [lab 3](3-foundry.md).
 6. **The claim that it covers all ten OWASP risks.** Compare it with our [threat model](../docs/threat-model.md). What does "covers" mean?
 
-Run `make evaluate` before and after. The toolkit says that it adds less than a millisecond. Measure it.
+Run your [evaluations](../docs/5-evaluate.md) before and after. The toolkit says that it adds less than a millisecond. Measure it.
 
 ## What you can show
 

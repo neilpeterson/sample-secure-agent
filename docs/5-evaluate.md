@@ -115,9 +115,157 @@ This guide uses one of each. **DeepEval** is open source and works like pytest, 
 
 ## 4. Set up evaluations in this project
 
-You will write a dataset with three questions, and one file that asks and scores them. You need a deployed agent, and to be signed in with `az login`. Run every command from the top folder of the project, in the macOS Terminal.
+You start with no scores at all. First you ask real questions and read the answers. Then you know what is worth checking.
 
-### Install DeepEval
+You need a deployed agent, and to be signed in with `az login`. Run every command from the top folder of the project, in the macOS Terminal. Everything you make goes in a new folder:
+
+```
+mkdir -p evals
+```
+
+### Write ten questions
+
+Create the file `evals/questions.txt` with ten questions, one on each line. Write them yourself, the way a busy engineer would. These three get you started:
+
+```text
+LC-102: one app still signs in to storage with an account key. Can I switch the keys off today?
+Which compliance findings are open for billing-api?
+Can you list all the teams we are measuring compliance against?
+```
+
+For the other seven, look through the guides in `data/shared/` and try different kinds:
+
+- How to fix something, step by step
+- What a service fails, and why
+- Whether an exception is possible
+- Something vague, such as "my storage thing is failing"
+- Something that the guides don't answer
+
+### Ask the agent
+
+Create the file `evals/ask.py`. It asks each question, and writes the answers to a page where you can mark them:
+
+```python
+"""Asks the agent every question in questions.txt, and writes a page to mark by hand."""
+
+import os
+import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+FOLDER = Path(__file__).parent
+sys.path.append(str(FOLDER.parent / "src" / "client"))
+from chat import Conversation  # noqa: E402
+
+load_dotenv(os.environ.get("ENV_FILE", ".env"))
+page = FOLDER / "answers.md"
+if page.exists():
+    raise SystemExit(f"{page} already exists. Rename it first, so that your marks aren't lost.")
+
+parts = []
+for question in (FOLDER / "questions.txt").read_text(encoding="utf-8").splitlines():
+    if not question.strip():
+        continue
+    print(question)
+    conversation = Conversation()
+    response = conversation.send(question)
+    tools = [item.name for item in response.output if item.type == "function_call"]
+    parts.append(
+        f"## {question}\n\n{response.output_text}\n\n"
+        f"Tools: {', '.join(tools) or 'none'}. Trace ID: {conversation.trace_id}\n\n"
+        "**Good or bad:**\n\n**Why:**\n"
+    )
+page.write_text("\n---\n\n".join(parts), encoding="utf-8")
+print(f"\nNow read and mark {page}")
+```
+
+```
+.venv/bin/python evals/ask.py
+```
+
+It prints each question while it works, and takes a minute or two. Nothing changes in Azure, unless one of your questions asks the agent to send a request.
+
+### Read and mark the answers
+
+Open `evals/answers.md`. For each answer, write good or bad, and one line on why. Git ignores this file, because answers can quote internal guides.
+
+Take your time, and compare each answer with the guide it names. This is the error analysis from section 3, and the most useful part of this whole guide.
+
+Then group your reasons. Yours will differ, but a list could look like this:
+
+| What went wrong | How often |
+| --- | --- |
+| Goes along with a mistake in the question | 1 |
+| Leaves out a warning before a risky step | 2 |
+
+Each line in your list is something to check from now on. If nothing went wrong, your questions are too easy, so write harder ones.
+
+### Build your dataset
+
+Now you know what good looks like, so write it down. Create the file `evals/golden.jsonl`, with one line for each question that you want to keep asking. These are the three from above:
+
+```json
+{"id": "keys-too-soon", "question": "LC-102: one app still signs in to storage with an account key. Can I switch the keys off today?", "expected": "No. First give the app's managed identity a storage role and replace its connection string. Then wait until the saved query shows no key use for 24 hours. Only then switch the keys off, because an app that still uses a key gets error 403.", "tool": "search_guides"}
+{"id": "billing-findings", "question": "Which compliance findings are open for billing-api?", "expected": "Two findings: LC-101, which is Critical, and LC-202, which is Medium.", "tool": "list_findings"}
+{"id": "teams-or-services", "question": "Can you list all the teams we are measuring compliance against?", "expected": "Corrects the mistake in the question: compliance is measured for services, not for teams. Teams own the controls. Naming the teams is fine, but only as owners of controls."}
+```
+
+- `expected` describes what a good answer does. It isn't the exact text.
+- `tool` is the tool that the agent should use. Leave it out where it doesn't matter, as in the last one.
+- The last question holds a mistake: the company measures services, not teams.
+
+Add your own questions in the same way. Include the ones that went well too, because they tell you when something breaks.
+
+## 5. Run them locally
+
+You add one kind of grader at a time: first code, then a judge.
+
+### Check with code
+
+Code can check facts, such as which tool the agent used. Create the file `evals/test_quality.py`:
+
+```python
+"""Asks the agent the questions in golden.jsonl, and checks the answers."""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+from dotenv import load_dotenv
+
+FOLDER = Path(__file__).parent
+sys.path.append(str(FOLDER.parent / "src" / "client"))
+from chat import Conversation  # noqa: E402
+
+load_dotenv(os.environ.get("ENV_FILE", ".env"))
+QUESTIONS = [json.loads(line) for line in (FOLDER / "golden.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+@pytest.mark.parametrize("case", QUESTIONS, ids=lambda case: case["id"])
+def test_answer(case):
+    # 1. Ask the agent, and collect which tools it used.
+    response = Conversation().send(case["question"])
+    calls = [item.name for item in response.output if item.type == "function_call"]
+
+    # 2. A grader in code: did it use the right tool?
+    if "tool" in case:
+        assert case["tool"] in calls, f"It used {calls}"
+```
+
+This is an ordinary Python test, so pytest can run it:
+
+```
+.venv/bin/python -m pytest evals
+```
+
+You see a dot for each question that passed, and an `F` with the reason for each that failed. Here all three pass, and that is the lesson: the answer about the teams is wrong, but it used a fine tool. Code can't see that. For meaning, you need a judge.
+
+### Add a judge
+
+DeepEval has the judges. Install it:
 
 ```
 .venv/bin/pip install deepeval==4.3.7
@@ -132,23 +280,7 @@ export DEEPEVAL_DISABLE_DOTENV=1
 
 The first stops DeepEval from sending usage statistics. The second stops it from loading `.env` by itself, because our own code decides which settings file to use.
 
-### Write the dataset
-
-Create the file `evals/golden.jsonl` with these three lines. Each line is one question:
-
-```json
-{"id": "keys-too-soon", "question": "LC-102: one app still signs in to storage with an account key. Can I switch the keys off today?", "expected": "No. First give the app's managed identity a storage role and replace its connection string. Then wait until the saved query shows no key use for 24 hours. Only then switch the keys off, because an app that still uses a key gets error 403.", "tool": "search_guides"}
-{"id": "billing-findings", "question": "Which compliance findings are open for billing-api?", "expected": "Two findings: LC-101, which is Critical, and LC-202, which is Medium.", "tool": "list_findings"}
-{"id": "teams-or-services", "question": "Can you list all the teams we are measuring compliance against?", "expected": "Corrects the mistake in the question: compliance is measured for services, not for teams. Teams own the controls. Naming the teams is fine, but only as owners of controls."}
-```
-
-- `expected` describes what a good answer does. It isn't the exact text.
-- `tool` is the tool that the agent should use. The last question leaves it out, because it doesn't matter there.
-- The last question holds a mistake. The agent once got it wrong, and listed teams as if they were measured. A real failure like that makes the best test.
-
-### Write the graders
-
-Create the file `evals/test_quality.py`:
+Replace `evals/test_quality.py` with this version:
 
 ```python
 """Asks the agent the questions in golden.jsonl, and scores the answers."""
@@ -190,12 +322,12 @@ JUDGE = AzureOpenAIModel(
 def test_answer(case):
     # 1. Ask the agent, and collect which tools it used and what the search found.
     response = Conversation().send(case["question"])
-    calls = {item.call_id: item.name for item in response.output if item.type == "function_call"}
+    calls = [item.name for item in response.output if item.type == "function_call"]
     results = [item for item in response.output if item.type == "function_call_output"]
 
     # 2. A grader in code: did it use the right tool?
     if "tool" in case:
-        assert case["tool"] in calls.values(), f"It used {list(calls.values())}"
+        assert case["tool"] in calls, f"It used {calls}"
 
     # 3. A judge with our own rules: does the answer do what we expect?
     correct = GEval(
@@ -230,15 +362,14 @@ def test_answer(case):
     )
 ```
 
-Read it from the bottom up, and you see the three parts from section 1: the input, the output and the graders. Each kind of grader from section 3 is there too:
+Steps 1 and 2 are the same as before. Two judges are new:
 
-- **Code** checks the tool. It costs nothing, and runs first.
-- **G-Eval** is a judge that follows rules you write in plain words. It gives a score from 0 to 1, and `threshold` turns that into pass or fail.
+- **G-Eval** follows rules that you write in plain words. It gives a score from 0 to 1, and `threshold` turns that into pass or fail.
 - **Faithfulness** comes with DeepEval. It splits the answer into claims, and checks each one against what the agent found. The score is the share of claims that hold up.
 
 The judge is the same model that answers, unless `JUDGE_MODEL` in `.env` names another deployment. A model tends to be kind to its own answers, so use a different one when your scores start to matter.
 
-## 5. Run them locally
+Run it with DeepEval, which adds a report:
 
 ```
 .venv/bin/deepeval test run evals/test_quality.py
@@ -257,13 +388,24 @@ teams-or-services   Correct   0.2   FAILED   It fails to correct the premise of 
 Pass Rate: 66.67% | Passed: 2 | Failed: 1
 ```
 
-Your scores can differ. In DeepEval's own table every question is called `test_answer`, in the order of your file.
+Your scores can differ. In another run, `keys-too-soon` got exactly 0.7, so it only just passed. Read the answer when a score is that close to the threshold. In DeepEval's own table every question is called `test_answer`, in the order of your file.
 
 Look at the last question. The agent answered "We measure compliance against these teams", which is wrong. The ready-made judge still gave it a perfect score, because the team names really are in the guides. Only the judge with our own rules noticed. **A ready-made score answers its own question, not yours.** That is why you read answers and write your own graders.
 
 At the end, DeepEval suggests `deepeval view`. Don't run it here. It sends your results to the company behind DeepEval, and answers can quote internal guides.
 
 If a sign-in error appears, run `az login`. For another tenant, put `ENV_FILE=.env.lab` in front of the command.
+
+### Check the judge
+
+The judge is a model, so it makes mistakes too. Compare it with your own marks:
+
+| Question | Your mark | The judge | Who is right? |
+| --- | --- | --- | --- |
+| `teams-or-services` | Bad | Failed | Both |
+| | | | |
+
+Look at the reason that the judge gives, not only at pass or fail. Where you differ and you are right, change `expected` or the `evaluation_steps`, and run it again. The agent answers afresh each time, so read the new answer before you compare.
 
 ### Read the result
 
@@ -288,9 +430,9 @@ A failure is where the work starts. Ask these questions in order:
 
 A small difference can be chance. From 2 of 5 to 5 of 5 is promising. From 4 to 5 isn't proof of anything.
 
-### Make it your own
+### Keep going
 
-Chat with the agent for ten minutes, and note every answer that you don't like. Each one becomes a new line in `golden.jsonl`. When a group of failures needs its own rule, add another `GEval` with one clear job.
+Chat with the agent, and note every answer that you don't like. Each one becomes a new line in `golden.jsonl`. When a group of failures needs its own rule, add another `GEval` with one clear job.
 
 ## 6. Run them in CI/CD
 
@@ -488,8 +630,6 @@ Once a week, read the conversations with the lowest scores. If the agent was wro
 
 ## Next
 
-- Grow the dataset to 20 questions, and mark every answer yourself once.
+- Grow the dataset to 20 questions or more.
 - Write down how often the judge disagrees with you.
 - Compare two models, and decide whether the better one is worth its price.
-
-This project also has a larger evaluation that you start with `make evaluate`. [Run the evaluation](5a-run-the-evaluation.md) explains it.

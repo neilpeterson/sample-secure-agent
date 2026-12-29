@@ -45,7 +45,7 @@ The project has two parts. Part 1 is the agent. Part 2 is one hands-on lab for e
 | [2. Findings, requests and approvals](docs/2-findings-and-requests.md) | An MCP server with the compliance database and saved queries. [Register the app](docs/2a-register-the-app.md) first |
 | 3. Memory | Remembers your preferences, and lets you see and delete them. Not built yet |
 | [4. Traces](docs/4-read-a-trace.md) | A guide to following one conversation from start to end |
-| [5. Evaluations](docs/5-evaluate.md) | Learn evaluations: what they are, and how to run them locally, in CI/CD and on live use. [Run the evaluation](docs/5a-run-the-evaluation.md) has the commands of the first version |
+| [5. Evaluations](docs/5-evaluate.md) | Learn evaluations: what they are, and how to run them locally, in CI/CD and on live use |
 
 | Part 2: The labs | Product |
 | --- | --- |
@@ -57,7 +57,7 @@ The project has two parts. Part 1 is the agent. Part 2 is one hands-on lab for e
 | [6. Agent 365](labs/6-agent-365.md) | Agent 365 |
 | [7. Perception](labs/7-perception.md) | Microsoft Perception |
 
-Part 1 is built, except memory and the later steps of the evaluations. The labs are plans: they say what to build, how it is deployed and how to prove it. The [threat model](docs/threat-model.md) lists what can go wrong, and which lab works on it.
+Part 1 is built, except memory. The evaluations are a guide that you work through, and you write their code yourself. The labs are plans: they say what to build, how it is deployed and how to prove it. The [threat model](docs/threat-model.md) lists what can go wrong, and which lab works on it.
 
 ## Start here
 
@@ -92,7 +92,6 @@ The search service and the MCP server cost money for as long as they exist, even
 | `infra/` | Everything in Azure, as Bicep |
 | `scripts/` | What `make` runs to deploy, reset and destroy |
 | `tests/` | Proof that the restricted guides stay hidden, that changes need an approval, and that traces hold no user token |
-| `evals/` | The questions, attacks and limits that score each version |
 
 ## Commands
 
@@ -105,7 +104,6 @@ The search service and the MCP server cost money for as long as they exist, even
 | `make play AS=security` | Gives you that access back. |
 | `make approve` | Lets you decide on other people's requests, as an approver. |
 | `make test` | Runs the tests against your deployment. Clears all requests. |
-| `make evaluate` | Scores the agent, and compares it with the version before. Clears all requests. |
 | `make reset` | Loads the documents, findings and logs again, as the security team, and clears all requests. Run it after you change a file in `data/`. |
 | `make destroy` | Deletes everything, after asking you. |
 
@@ -116,5 +114,3 @@ You need these less often, so they have no `make` command. `TENANT=lab` works on
 | `cp -n .env.example .env` | Creates your `.env` file, if you don't have one. |
 | `pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly` | Installs the Python packages, and checks that Azure will accept the deployment. |
 | `.venv/bin/python scripts/made_up_approver.py` | Has a made-up approver approve your own requests. |
-| `.venv/bin/python evals/run.py --score-only` | Scores the latest answers again, without asking the agent. |
-| `.venv/bin/python evals/review.py` | Lets you mark a sample of answers, to check the judge. |
