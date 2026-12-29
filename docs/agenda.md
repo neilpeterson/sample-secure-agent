@@ -8,24 +8,24 @@ The first four are about the agent itself: what it does, what it records and how
 
 | Lab | What you learn | Status |
 | --- | --- | --- |
-| [1. Ask the agent](lab-guides/01-ask-the-agent.md) | How it answers from the guides, limited to what you may read | Built, runs in Azure |
-| [2. Findings, requests and approvals](lab-guides/02-findings-and-requests.md) | Tools that act, and approvals that the chat can't replace | Built, deployed in Azure. Only `list_findings` has been tried there |
+| [1. Ask the agent](lab-guides/01-ask-the-agent.md) | How it answers from the guides, limited to what you may read | Built, runs in Azure. `make test` hasn't been confirmed yet |
+| [2. Findings, requests and approvals](lab-guides/02-findings-and-requests.md) | Tools that act, and approvals that the chat can't replace | Built, deployed in Azure. Only `list_findings` has been tried there. `run_saved_query`, `request_change` and `apply_change` haven't |
 | [3. Traces](lab-guides/03-traces.md) | Following every step of a conversation, under one ID | Built, not confirmed in Azure |
 | [4. Evaluations](lab-guides/04-evaluations.md) | Measuring how good the answers are, before a release and in live use | **Next.** The guide is ready, and you write the code as you follow it |
 
-The others each cover a Microsoft product that secures or governs agents. **All of them are planned, and none is built.** Each guide says what to build, how it is deployed, and how to prove it. When a lab is built, its plan becomes real commands.
+The others each cover a Microsoft product that secures or governs agents. None is started. **A lab gets its guide when you start it**, so that the guide follows from what you want to learn, and not from an old plan.
 
-| Lab | Product | What you can show afterwards | Tenant |
+| Lab | Product | What you can show afterwards | What it needs |
 | --- | --- | --- | --- |
-| [5. Observability](lab-guides/05-observability.md) | Application Insights, Azure Monitor | A dashboard, alerts, and one incident that you investigated | Any |
-| [6. Governance toolkit](lab-guides/06-governance-toolkit.md) | Agent Governance Toolkit | A policy that stops a tool call before it happens | Any |
-| [7. Foundry](lab-guides/07-foundry.md) | Red teaming, guardrails | The attack success rate, before and after | Any |
-| [8. Gateway](lab-guides/08-gateway.md) | Azure API Management | Model and tool calls behind one gateway that can't be walked around | Any |
-| [9. Identity](lab-guides/09-identity.md) | Entra, Entra Agent ID | A permission matrix, and an agent that Entra blocks | Lab |
-| [10. Agent 365](lab-guides/10-agent-365.md) | Agent 365 | An agent with an owner, and proof of what "block" really does | Lab |
-| [11. Perception](lab-guides/11-perception.md) | Microsoft Perception | An attack path found by one agent, about another | Lab |
+| 5. Observability | Application Insights, Azure Monitor | A dashboard, alerts, and one incident that you investigated | Any tenant |
+| 6. Governance toolkit | Agent Governance Toolkit | A policy that stops a tool call before it happens | Any tenant |
+| 7. Foundry | Red teaming, guardrails | The attack success rate, before and after | Any tenant |
+| 8. Gateway | Azure API Management | Model and tool calls behind one gateway that can't be walked around | Any tenant. The gateway costs money while it exists |
+| 9. Identity | Entra, Entra Agent ID | A permission matrix, and an agent that Entra blocks | Your lab tenant. Blocking an agent needs Agent 365 with Entra P1, or Microsoft 365 E7 |
+| 10. Agent 365 | Agent 365 | An agent with an owner, and proof of what "block" really does | Your lab tenant, and an Agent 365 license |
+| 11. Perception | Microsoft Perception | An attack path found by one agent, about another | Your lab tenant, and a Defender P2 product. It charges for use, and a budget doesn't stop it |
 
-Labs 5 to 8 can come in any order, but lab 5 helps you see what the others do. Labs 9 to 11 need a tenant where you are an administrator: the lab tenant. Do them in order. The agent has to run there too, so [deploy it to that tenant](setup/deploy-step-by-step.md#more-than-one-tenant) first.
+Labs 5 to 8 can come in any order, but lab 5 helps you see what the others do. Do labs 9 to 11 in order. You have to be an administrator of the lab tenant, and the agent has to run there, so [deploy it to that tenant](setup/deploy.md#more-than-one-tenant) first.
 
 **Memory is open.** The agent could remember your preferences, but that isn't built, and no lab waits for it.
 

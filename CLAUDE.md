@@ -8,25 +8,20 @@ The project is built one lab at a time. Each lab is one pull request with its ow
 
 All documentation is in `docs/`. Don't add another top-level folder for it:
 
-- `docs/agenda.md`: the order and the status of every lab. Change it, the table in `README.md` and this list together.
+- `docs/agenda.md`: the only list of labs, with their order and status. Don't repeat it here or in `README.md`.
 - `docs/agent-spec/`: what the agent is. How it works, and its threat model.
 - `docs/setup/`: registering the app and deploying.
-- `docs/lab-guides/`: one guide for each lab, numbered in one series.
+- `docs/lab-guides/`: one guide for each lab that has started, with its number from the agenda.
 
-The agent itself:
+The owner's goal is hands-on depth in agent security and governance, with something to show for each lab. The agent is only the thing to try them on, so don't add features to it.
 
-1. **Ask the agent:** built. `make deploy` and the chat work in Azure. `make test` has not been confirmed yet.
-2. **Findings, requests and approvals:** built and deployed in Azure. `list_findings` was confirmed there through the agent on 2026-12-29. `run_saved_query`, `request_change` and `apply_change` have not been.
-3. **Traces:** built. It has not been confirmed in Azure yet. A guide to following one conversation by its trace ID, and a test that no token is in it.
-4. **Evaluations:** the guide, `docs/lab-guides/04-evaluations.md`, is written. The owner removed the first version of the code to learn this from a clean start, and writes `evals/` step by step while following the guide. Don't build ahead of the step they are on, and don't bring the old code back. It is about quality only, so keep security topics out of it.
+In lab 4, evaluations, the owner removed the first version of the code to learn this from a clean start, and writes `evals/` step by step while following the guide. Don't build ahead of the step they are on, and don't bring the old code back. It is about quality only, so keep security topics out of it.
 
-Memory is open: Foundry memory, which each user can list and delete. No lab waits for it.
+Labs 5 to 11 have no guide yet. Write one when the owner starts that lab, and not before, because plans written ahead steered the work wrong. Earlier plans are in Git history: `git show 27c08db:docs/lab-guides/` lists them. They hold facts about each product from December 2026, so check those again before you use one.
 
-Then one lab for each product. The owner's goal is hands-on depth in these products, with something to show for each. The agent is only the thing to try them on, so don't add features to it.
+Labs 9 to 11 run in the owner's lab tenant. The gateway in lab 8 is Azure API Management, not the separate product Azure AI Gateway, because the owner chose it.
 
-These are planned, and none is built: 5 observability, 6 Agent Governance Toolkit, 7 Foundry, 8 gateway, 9 identity, 10 Agent 365, 11 Perception. Labs 9 to 11 run in the owner's lab tenant. The gateway is Azure API Management, not the separate product Azure AI Gateway, because the owner chose it.
-
-When you build a lab, remove its "Planned" note and replace the plan with real commands. `docs/agent-spec/threat-model.md` is a first draft that the owner has not reviewed yet.
+`docs/agent-spec/threat-model.md` is a first draft that the owner has not reviewed yet.
 
 ## Security rules
 
@@ -84,7 +79,7 @@ If a change would weaken one of these, stop and ask the owner.
 
 ## Things that are easy to get wrong
 
-- `docs/setup/deploy-step-by-step.md` repeats by hand what `scripts/deploy.ps1` does. Change both together.
+- `docs/setup/deploy.md` lists the steps of `scripts/deploy.ps1`. When a step is added, removed or moved, change both.
 - The names `shared` and `restricted` appear in the Bicep, `load_documents.py`, `switch.py` and the test. `compliance-guides` appears in `load_documents.py` and `switch.py`. Change them together.
 - Don't put your role on `restricted` in the Bicep, or on the whole storage account. Then you could no longer play the engineer.
 - Each restricted guide has a made-up reference, such as `COBALT-HERON-41`, that the test looks for. Never write it in another file in `data/` or in the agent's instructions.

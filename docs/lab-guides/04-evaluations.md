@@ -475,7 +475,7 @@ Microsoft has its own [GitHub Action for Foundry agents](https://learn.microsoft
 
 ### What is different here
 
-That workflow can't talk to our agent. The pipeline signs in as an app, and our agent answers only a person who has signed in. So you run the gate yourself, with a second tenant as the test environment. If you have [set one up](../setup/deploy-step-by-step.md#more-than-one-tenant) as `lab`, this is the same idea as a pipeline:
+That workflow can't talk to our agent. The pipeline signs in as an app, and our agent answers only a person who has signed in. So you run the gate yourself, with a second tenant as the test environment. If you have [set one up](../setup/deploy.md#more-than-one-tenant) as `lab`, this is the same idea as a pipeline:
 
 ```
 make deploy TENANT=lab && ENV_FILE=.env.lab .venv/bin/deepeval test run evals/test_quality.py && make deploy

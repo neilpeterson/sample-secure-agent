@@ -25,7 +25,7 @@ The server must know who is asking, and it can't take the chat's word for it. So
 make deploy
 ```
 
-This adds the server on Azure Container Apps, a table for the findings and requests, and a second set of logs. It also publishes a new version of the agent. [Deploy, step by step](../setup/deploy-step-by-step.md) has the commands behind it. The server always runs, so it costs a little even when nobody uses it.
+This adds the server on Azure Container Apps, a table for the findings and requests, and a second set of logs. It also publishes a new version of the agent. [Deploy](../setup/deploy.md) explains each step. The server always runs, so it costs a little even when nobody uses it.
 
 The made-up logs can take 15 minutes to show up in the saved queries.
 
