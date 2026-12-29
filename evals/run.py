@@ -2,7 +2,8 @@
 
     make evaluate            ask every question 3 times and score the answers
     make evaluate TIMES=1    the same, faster and less certain
-    make score               score the latest recorded answers again, without asking
+    .venv/bin/python evals/run.py --score-only
+                             score the latest recorded answers again, without asking
 """
 
 import argparse

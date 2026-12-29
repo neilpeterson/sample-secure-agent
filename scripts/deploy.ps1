@@ -1,7 +1,8 @@
 # Creates or updates everything in Azure. It is safe to run again at any time.
 #
 #   make deploy
-#   make check    only checks that the deployment should work, and installs the Python packages
+#   pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly
+#       only checks that the deployment should work, and installs the Python packages
 
 param([switch]$CheckOnly)
 

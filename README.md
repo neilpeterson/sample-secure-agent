@@ -51,12 +51,12 @@ Stages 4 and 5 came early, so that every later stage can be followed and measure
 
 ## Start here
 
-You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. The Python that comes with macOS is too old, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/). You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer. You also need to be allowed to register an app in Entra. Do that first, with [Register the app](docs/2a-register-the-app.md), and put its ID in `.env` after `make settings`.
+You need a Mac with [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-macos), the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-macos) and Python 3.11 or later. The Python that comes with macOS is too old, so install one with `brew install python@3.13` or from [python.org](https://www.python.org/downloads/macos/). You also need an Azure subscription that you own. One account is enough: you play both the security team and an engineer. You also need to be allowed to register an app in Entra. Do that first, with [Register the app](docs/2a-register-the-app.md), and put its ID in `.env`, the settings file that the second command below creates.
 
 ```
 az login
-make settings
-make check
+cp -n .env.example .env
+pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly
 make deploy
 make chat
 ```
@@ -85,18 +85,23 @@ The search service and the MCP server cost money for as long as they exist, even
 
 | Command | What it does |
 | --- | --- |
-| `make` | Lists every command. |
-| `make settings` | Creates your `.env` file. |
-| `make check` | Installs the Python packages, and checks that Azure will accept the deployment. |
+| `make` | Lists these commands. |
 | `make deploy` | Creates or updates everything. Run it again after you change the agent. |
 | `make chat` | Chats with the agent. |
-| `make play-engineer` | Takes away your access to the restricted guides, so that you see what an engineer sees. |
-| `make play-security` | Gives you that access back. |
+| `make play AS=engineer` | Takes away your access to the restricted guides, so that you see what an engineer sees. |
+| `make play AS=security` | Gives you that access back. |
 | `make approve` | Lets you decide on other people's requests, as an approver. |
-| `make made-up-approval` | Has a made-up approver approve your own requests. |
 | `make test` | Runs the tests against your deployment. Clears all requests. |
 | `make evaluate` | Scores the agent, and compares it with the version before. Clears all requests. |
-| `make score` | Scores the latest answers again, without asking the agent. |
-| `make review` | Lets you mark a sample of answers, to check the judge. |
 | `make reset` | Loads the documents, findings and logs again, as the security team, and clears all requests. Run it after you change a file in `data/`. |
 | `make destroy` | Deletes everything, after asking you. |
+
+You need these less often, so they have no `make` command:
+
+| Command | What it does |
+| --- | --- |
+| `cp -n .env.example .env` | Creates your `.env` file, if you don't have one. |
+| `pwsh -NoProfile -File scripts/deploy.ps1 -CheckOnly` | Installs the Python packages, and checks that Azure will accept the deployment. |
+| `.venv/bin/python scripts/made_up_approver.py` | Has a made-up approver approve your own requests. |
+| `.venv/bin/python evals/run.py --score-only` | Scores the latest answers again, without asking the agent. |
+| `.venv/bin/python evals/review.py` | Lets you mark a sample of answers, to check the judge. |

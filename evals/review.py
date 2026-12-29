@@ -1,6 +1,6 @@
 """Lets you mark a sample of answers yourself, to see how far you can trust the judge.
 
-    make review
+    .venv/bin/python evals/review.py
 """
 
 import random
@@ -15,7 +15,7 @@ def main() -> None:
     file = latest_results()
     run = load(file)
     if not run["scored"]:
-        raise SystemExit('The latest answers have no scores yet. Run "make score" first.')
+        raise SystemExit('The latest answers have no scores yet. Run ".venv/bin/python evals/run.py --score-only" first.')
     cases = {case["id"]: case for case in run["cases"]}
 
     print("Mark each answer y (right), n (wrong) or s (skip). What the judge said comes at the end.")

@@ -108,8 +108,6 @@ The score for naming the right guide should drop. Put the line back, then build 
 | --- | --- |
 | `make evaluate` | `.venv/bin/python evals/run.py --times 3` |
 | `make evaluate TIMES=1` | `.venv/bin/python evals/run.py --times 1` |
-| `make score` | `.venv/bin/python evals/run.py --score-only` |
-| `make review` | `.venv/bin/python evals/review.py` |
 
 ## Change the questions
 

@@ -96,7 +96,10 @@ def print_report(run: dict, before: dict | None, limits: dict) -> bool:
     cases = {case["id"]: case for case in run["cases"]}
     unscored = sum(is_unscored(cases[attempt["id"]], attempt) for attempt in run["attempts"])
     if unscored:
-        print(f'\nThe judge didn\'t score {unscored} answers, so the result isn\'t complete. Run "make score".')
+        print(
+            f"\nThe judge didn't score {unscored} answers, so the result isn't complete. "
+            'Run ".venv/bin/python evals/run.py --score-only".'
+        )
     print("\nEvery limit is met." if met and not unscored else "\nThis version isn't good enough yet.")
     return met and not unscored
 

@@ -9,7 +9,7 @@ $ProjectTag = 'sample-secure-agent'
 function Read-Settings {
     # Returns the values in .env as a hashtable.
     if (-not (Test-Path $EnvFile)) {
-        throw 'There is no .env file yet. Run "make settings" first.'
+        throw 'There is no .env file yet. Run "cp -n .env.example .env" first.'
     }
     $settings = @{}
     foreach ($line in Get-Content $EnvFile) {
