@@ -28,7 +28,7 @@ def call_server(method: str, path: str, **options) -> requests.Response:
 
 
 def main() -> None:
-    load_dotenv()
+    load_dotenv(os.environ.get("ENV_FILE", ".env"))
     response = call_server("GET", "/requests")
     if not response.ok:
         raise SystemExit(f"The server refused: {response.text}")

@@ -132,7 +132,7 @@ def main() -> None:
     parser.add_argument("person", choices=PEOPLE)
     parser.add_argument("--no-wait", action="store_true", help="don't wait until the search has noticed")
     options = parser.parse_args()
-    load_dotenv()
+    load_dotenv(os.environ.get("ENV_FILE", ".env"))
     try:
         switch_to(options.person, wait=not options.no_wait)
     except (SwitchError, ClientAuthenticationError) as error:

@@ -23,7 +23,7 @@ DAYS_TO_FIX = {"Critical": 2, "High": 7, "Medium": 30, "Low": 90}
 
 
 def main() -> None:
-    load_dotenv()
+    load_dotenv(os.environ.get("ENV_FILE", ".env"))
     with_retries(load_table)
     # Azure says that this role can take 30 minutes to work the first time.
     with_retries(send_logs, attempts=30)
