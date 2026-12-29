@@ -37,23 +37,9 @@ RAG is only for the guides. What a service fails, and any change to it, comes fr
 
 ## The labs
 
-You learn by working through one guide at a time. [The agenda](docs/agenda.md) has the status, the order, and what each lab needs.
+You learn by working through one lab at a time. The first four are about the agent: asking it questions, its tools and approvals, its traces, and evaluating its answers. The others each cover one Microsoft product that secures or governs agents. [The agenda](docs/agenda.md) lists them all, with their order and status.
 
-| Lab | What it is about |
-| --- | --- |
-| [1. Ask the agent](docs/lab-guides/01-ask-the-agent.md) | Answers from the guides, with sources |
-| [2. Findings, requests and approvals](docs/lab-guides/02-findings-and-requests.md) | An MCP server with the compliance database and saved queries. [Register the app](docs/setup/register-the-app.md) first |
-| [3. Traces](docs/lab-guides/03-traces.md) | Following one conversation from start to end |
-| [4. Evaluations](docs/lab-guides/04-evaluations.md) | What evaluations are, and how to run them locally, in CI/CD and on live use |
-| [5. Observability](docs/lab-guides/05-observability.md) | Application Insights and Azure Monitor |
-| [6. Governance toolkit](docs/lab-guides/06-governance-toolkit.md) | Agent Governance Toolkit |
-| [7. Foundry](docs/lab-guides/07-foundry.md) | Red teaming and guardrails |
-| [8. Gateway](docs/lab-guides/08-gateway.md) | Azure API Management |
-| [9. Identity](docs/lab-guides/09-identity.md) | Entra and Entra Agent ID |
-| [10. Agent 365](docs/lab-guides/10-agent-365.md) | Agent 365 |
-| [11. Perception](docs/lab-guides/11-perception.md) | Microsoft Perception |
-
-Labs 1 to 3 describe what is built. In lab 4 you write the code yourself. Labs 5 to 11 are plans: they say what to build, how it is deployed and how to prove it. The [threat model](docs/agent-spec/threat-model.md) lists what can go wrong, and which lab works on it.
+The [threat model](docs/agent-spec/threat-model.md) says what can go wrong with the agent, and which lab works on it.
 
 ## Start here
 
@@ -67,9 +53,9 @@ make deploy
 make chat
 ```
 
-To deploy to a second tenant, give it a settings file of its own: add `TENANT=lab` to any `make` command, and it uses `.env.lab`. [More than one tenant](docs/setup/deploy-step-by-step.md#more-than-one-tenant) has the steps.
+To deploy to a second tenant, give it a settings file of its own: add `TENANT=lab` to any `make` command, and it uses `.env.lab`. [More than one tenant](docs/setup/deploy.md#more-than-one-tenant) has the steps.
 
-[Deploy, step by step](docs/setup/deploy-step-by-step.md) explains what `make deploy` does, with every command.
+[Deploy](docs/setup/deploy.md) explains what `make deploy` does, and why.
 
 The search service and the MCP server cost money for as long as they exist, even when nobody uses them. Run `make destroy` when you are done.
 
@@ -79,8 +65,8 @@ The search service and the MCP server cost money for as long as they exist, even
 | --- | --- |
 | `docs/agenda.md` | The plan: every lab, its order and its status |
 | `docs/agent-spec/` | What the agent is: how it works, and its threat model |
-| `docs/setup/` | How to register the app and deploy, step by step |
-| `docs/lab-guides/` | The labs, one guide each |
+| `docs/setup/` | How to register the app, and what deploying does |
+| `docs/lab-guides/` | One guide for each lab that has started |
 | `src/agent/` | The agent: its instructions, its tools, and the check on who is asking |
 | `src/mcp_server/` | The MCP server: the four compliance tools, the approval check and the saved queries |
 | `src/client/` | The command-line chat, the approve command, and the switch between the two people you play |

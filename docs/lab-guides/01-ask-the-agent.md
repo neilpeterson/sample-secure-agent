@@ -11,7 +11,7 @@ The only difference is one Azure role, on the storage container that holds the r
 
 ## Deploy it
 
-To see what happens in these steps, or to run them by hand, read [Deploy, step by step](../setup/deploy-step-by-step.md) first.
+To see what happens in these steps, read [Deploy](../setup/deploy.md) first.
 
 1. Sign in, and make sure that the right subscription is selected.
 
