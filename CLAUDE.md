@@ -126,6 +126,7 @@ Every guide in `docs/lab-guides/` teaches its topic. The reader has never worked
 
 Rules for all guides:
 
+- Start small and hands on, then expand. The first exercise in a lab is the smallest thing that really works, such as one question and one judge. The reader runs it, sees it succeed and fail, and understands every line. Then add one idea at a time to that same code. Don't ask for preparation, such as writing a list of questions, before the first thing works.
 - Explain the idea first, and bring in this project as the example.
 - Keep status out of guides: what is built, planned or confirmed belongs in `docs/agenda.md`. If a step can't be done yet, say so at that step in one sentence.
 - Stay on the topic. Don't bring in another guide's subject, beyond a link.
