@@ -17,9 +17,9 @@ The owner's goal is hands-on depth in agent security and governance, with someth
 
 In lab 4, evaluations, the owner removed the first version of the code to learn this from a clean start, and writes `evals/` step by step while following the guide. Don't build ahead of the step they are on, and don't bring the old code back. It is about quality only, so keep security topics out of it.
 
-Labs 5 to 11 have no guide yet. Write one when the owner starts that lab, and not before, because plans written ahead steered the work wrong. Earlier plans are in Git history: `git show 27c08db:docs/lab-guides/` lists them. They hold facts about each product from December 2026, so check those again before you use one.
+Labs 6 to 11 have no guide yet. Write one when the owner starts that lab, and not before, because plans written ahead steered the work wrong. Earlier plans are in Git history: `git show 27c08db:docs/lab-guides/` lists them. They use the older numbers, where the gateway was lab 8, the governance toolkit 6 and Foundry 7. They hold facts about each product from December 2026, so check those again before you use one.
 
-Labs 9 to 11 run in the owner's lab tenant. The gateway in lab 8 is Azure API Management, not the separate product Azure AI Gateway, because the owner chose it.
+Labs 9 to 11 run in the owner's lab tenant. The gateway in lab 6 is Azure API Management, not the separate product Azure AI Gateway, because the owner chose it.
 
 `docs/agent-spec/threat-model.md` is a first draft that the owner has not reviewed yet.
 

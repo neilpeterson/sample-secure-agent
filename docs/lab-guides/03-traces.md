@@ -151,7 +151,7 @@ Traces are deleted after 30 days.
 
 ## What a trace doesn't tell you
 
-- **Who asked.** Neither the agent nor the MCP server records the user's name. The compliance table does, for each request and decision.
+- **Who asked, by name.** The agent's steps hold the person's ID from Entra, as `user.id`, but never the name. The MCP server's steps hold neither. The compliance table has the name, for each request and decision.
 - **What was hidden.** The search leaves out restricted guides without saying so. You see what was found, not what was held back.
 - **What the search service did inside.** You see the question and the result, not the steps between.
 
