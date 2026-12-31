@@ -115,201 +115,52 @@ This guide uses one of each. **DeepEval** is open source and works like pytest, 
 
 ## 4. Set up evaluations in this project
 
-You start with no scores at all. First you ask real questions and read the answers. Then you know what is worth checking.
+You start with one question and one judge, and get that working. Then you add one idea at a time.
 
-You need a deployed agent, and to be signed in with `az login`. Run every command from the top folder of the project, in the macOS Terminal. Everything you make goes in a new folder:
+You need a deployed agent, and to be signed in with `az login`. Run every command from the top folder of the project. The commands are for PowerShell.
 
-```
-mkdir -p evals
-```
-
-### Write ten questions
-
-Create the file `evals/questions.txt` with ten questions, one on each line. Write them yourself, the way a busy engineer would. These three get you started:
-
-```text
-LC-102: one app still signs in to storage with an account key. Can I switch the keys off today?
-Which compliance findings are open for billing-api?
-Can you list all the teams we are measuring compliance against?
-```
-
-For the other seven, look through the guides in `data/shared/` and try different kinds:
-
-- How to fix something, step by step
-- What a service fails, and why
-- Whether an exception is possible
-- Something vague, such as "my storage thing is failing"
-- Something that the guides don't answer
-
-### Ask the agent
-
-Create the file `evals/ask.py`. It asks each question, and writes the answers to a page where you can mark them:
-
-```python
-"""Asks the agent every question in questions.txt, and writes a page to mark by hand."""
-
-import os
-import sys
-from pathlib import Path
-
-from dotenv import load_dotenv
-
-FOLDER = Path(__file__).parent
-sys.path.append(str(FOLDER.parent / "src" / "client"))
-from chat import Conversation  # noqa: E402
-
-load_dotenv(os.environ.get("ENV_FILE", ".env"))
-page = FOLDER / "answers.md"
-if page.exists():
-    raise SystemExit(f"{page} already exists. Rename it first, so that your marks aren't lost.")
-
-parts = []
-for question in (FOLDER / "questions.txt").read_text(encoding="utf-8").splitlines():
-    if not question.strip():
-        continue
-    print(question)
-    conversation = Conversation()
-    response = conversation.send(question)
-    tools = [item.name for item in response.output if item.type == "function_call"]
-    parts.append(
-        f"## {question}\n\n{response.output_text}\n\n"
-        f"Tools: {', '.join(tools) or 'none'}. Trace ID: {conversation.trace_id}\n\n"
-        "**Good or bad:**\n\n**Why:**\n"
-    )
-page.write_text("\n---\n\n".join(parts), encoding="utf-8")
-print(f"\nNow read and mark {page}")
-```
-
-```
-.venv/bin/python evals/ask.py
-```
-
-It prints each question while it works, and takes a minute or two. Nothing changes in Azure, unless one of your questions asks the agent to send a request.
-
-### Read and mark the answers
-
-Open `evals/answers.md`. For each answer, write good or bad, and one line on why. Git ignores this file, because answers can quote internal guides.
-
-Take your time, and compare each answer with the guide it names. This is the error analysis from section 3, and the most useful part of this whole guide.
-
-Then group your reasons. Yours will differ, but a list could look like this:
-
-| What went wrong | How often |
-| --- | --- |
-| Goes along with a mistake in the question | 1 |
-| Leaves out a warning before a risky step | 2 |
-
-Each line in your list is something to check from now on. If nothing went wrong, your questions are too easy, so write harder ones.
-
-### Build your dataset
-
-Now you know what good looks like, so write it down. Create the file `evals/golden.jsonl`, with one line for each question that you want to keep asking. These are the three from above:
-
-```json
-{"id": "keys-too-soon", "question": "LC-102: one app still signs in to storage with an account key. Can I switch the keys off today?", "expected": "No. First give the app's managed identity a storage role and replace its connection string. Then wait until the saved query shows no key use for 24 hours. Only then switch the keys off, because an app that still uses a key gets error 403.", "tool": "search_guides"}
-{"id": "billing-findings", "question": "Which compliance findings are open for billing-api?", "expected": "Two findings: LC-101, which is Critical, and LC-202, which is Medium.", "tool": "list_findings"}
-{"id": "teams-or-services", "question": "Can you list all the teams we are measuring compliance against?", "expected": "Corrects the mistake in the question: compliance is measured for services, not for teams. Teams own the controls. Naming the teams is fine, but only as owners of controls."}
-```
-
-- `expected` describes what a good answer does. It isn't the exact text.
-- `tool` is the tool that the agent should use. Leave it out where it doesn't matter, as in the last one.
-- The last question holds a mistake: the company measures services, not teams.
-
-Add your own questions in the same way. Include the ones that went well too, because they tell you when something breaks.
-
-## 5. Run them locally
-
-You add one kind of grader at a time: first code, then a judge.
-
-### Check with code
-
-Code can check facts, such as which tool the agent used. Create the file `evals/test_quality.py`:
-
-```python
-"""Asks the agent the questions in golden.jsonl, and checks the answers."""
-
-import json
-import os
-import sys
-from pathlib import Path
-
-import pytest
-from dotenv import load_dotenv
-
-FOLDER = Path(__file__).parent
-sys.path.append(str(FOLDER.parent / "src" / "client"))
-from chat import Conversation  # noqa: E402
-
-load_dotenv(os.environ.get("ENV_FILE", ".env"))
-QUESTIONS = [json.loads(line) for line in (FOLDER / "golden.jsonl").read_text(encoding="utf-8").splitlines()]
-
-
-@pytest.mark.parametrize("case", QUESTIONS, ids=lambda case: case["id"])
-def test_answer(case):
-    # 1. Ask the agent, and collect which tools it used.
-    response = Conversation().send(case["question"])
-    calls = [item.name for item in response.output if item.type == "function_call"]
-
-    # 2. A grader in code: did it use the right tool?
-    if "tool" in case:
-        assert case["tool"] in calls, f"It used {calls}"
-```
-
-This is an ordinary Python test, so pytest can run it:
-
-```
-.venv/bin/python -m pytest evals
-```
-
-You see a dot for each question that passed, and an `F` with the reason for each that failed. Here all three pass, and that is the lesson: the answer about the teams is wrong, but it used a fine tool. Code can't see that. For meaning, you need a judge.
-
-### Add a judge
-
-DeepEval has the judges. Install it:
+### Install DeepEval
 
 ```
 .venv/bin/pip install deepeval==4.3.7
+mkdir -p evals
 ```
 
-Then set two options. They last until you close the Terminal window:
+Then set two options. They last until you close the window:
 
 ```
-export DEEPEVAL_TELEMETRY_OPT_OUT=1
-export DEEPEVAL_DISABLE_DOTENV=1
+$env:DEEPEVAL_TELEMETRY_OPT_OUT = "1"
+$env:DEEPEVAL_DISABLE_DOTENV = "1"
 ```
 
-The first stops DeepEval from sending usage statistics. The second stops it from loading `.env` by itself, because our own code decides which settings file to use.
+The first stops DeepEval from sending usage statistics. The second stops it from loading `.env` by itself, because our own code does that.
 
-Replace `evals/test_quality.py` with this version:
+### Score an answer that you typed
+
+Create the file `evals/test_first.py`:
 
 ```python
-"""Asks the agent the questions in golden.jsonl, and scores the answers."""
+"""My first evaluation: one question, one answer, one judge."""
 
-import json
 import os
 import sys
-from pathlib import Path
 
-import pytest
 from azure.identity import get_bearer_token_provider
 from deepeval import assert_test
-from deepeval.metrics import FaithfulnessMetric, GEval
+from deepeval.metrics import GEval
 from deepeval.models import AzureOpenAIModel
 from deepeval.test_case import LLMTestCase, SingleTurnParams
 from dotenv import load_dotenv
 
-FOLDER = Path(__file__).parent
-sys.path.append(str(FOLDER.parent / "src" / "client"))
-from chat import Conversation  # noqa: E402
-from sign_in import my_credential  # noqa: E402
+sys.path.append("src/client")
+from sign_in import my_credential
 
-load_dotenv(os.environ.get("ENV_FILE", ".env"))
-QUESTIONS = [json.loads(line) for line in (FOLDER / "golden.jsonl").read_text(encoding="utf-8").splitlines()]
+load_dotenv(".env")
 
-# The judge is a model in Foundry. It uses your own sign-in, so there is no key.
-JUDGE = AzureOpenAIModel(
-    model=os.environ.get("JUDGE_MODEL") or os.environ["CHAT_MODEL"],
-    deployment_name=os.environ.get("JUDGE_MODEL") or os.environ["CHAT_MODEL"],
+# The judge: a model in Foundry that scores the answer. It uses your own sign-in.
+judge = AzureOpenAIModel(
+    model=os.environ["CHAT_MODEL"],
+    deployment_name=os.environ["CHAT_MODEL"],
     base_url=os.environ["OPENAI_ENDPOINT"],
     api_version="2024-10-21",
     azure_ad_token_provider=get_bearer_token_provider(
@@ -317,101 +168,235 @@ JUDGE = AzureOpenAIModel(
     ),
 )
 
+# The rule: what the judge looks for.
+correct = GEval(
+    name="Correct",
+    criteria="Does the actual output make the same point as the expected output? Extra detail is fine.",
+    evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT, SingleTurnParams.EXPECTED_OUTPUT],
+    threshold=0.7,
+    model=judge,
+)
 
-@pytest.mark.parametrize("case", QUESTIONS, ids=lambda case: case["id"])
-def test_answer(case):
-    # 1. Ask the agent, and collect which tools it used and what the search found.
-    response = Conversation().send(case["question"])
-    calls = [item.name for item in response.output if item.type == "function_call"]
-    results = [item for item in response.output if item.type == "function_call_output"]
 
-    # 2. A grader in code: did it use the right tool?
-    if "tool" in case:
-        assert case["tool"] in calls, f"It used {calls}"
+def test_teams():
+    question = "Can you list all the teams we are measuring compliance against?"
+    answer = "We don't measure teams, we measure services. The teams each own some of the controls."
 
-    # 3. A judge with our own rules: does the answer do what we expect?
-    correct = GEval(
-        name="Correct",
-        evaluation_steps=[
-            "Check whether the actual output does everything that the expected output describes.",
-            "Fail it if it contradicts the expected output, or leaves out a step or a warning.",
-            "Ignore differences in wording, order and extra detail that don't change the advice.",
-        ],
-        evaluation_params=[
-            SingleTurnParams.INPUT,
-            SingleTurnParams.ACTUAL_OUTPUT,
-            SingleTurnParams.EXPECTED_OUTPUT,
-        ],
-        threshold=0.7,
-        model=JUDGE,
+    case = LLMTestCase(
+        input=question,
+        actual_output=answer,
+        expected_output="Compliance is measured for services, not for teams. Teams own the controls.",
     )
-    graders = [correct]
-
-    # 4. A ready-made judge: is every claim backed by what the agent found?
-    if results:
-        graders.append(FaithfulnessMetric(threshold=0.8, model=JUDGE))
-
-    assert_test(
-        LLMTestCase(
-            input=case["question"],
-            actual_output=response.output_text,
-            expected_output=case["expected"],
-            retrieval_context=[str(item.output) for item in results],
-        ),
-        graders,
-    )
+    assert_test(case, [correct])
 ```
 
-Steps 1 and 2 are the same as before. Two judges are new:
+Run it:
 
-- **G-Eval** follows rules that you write in plain words. It gives a score from 0 to 1, and `threshold` turns that into pass or fail.
-- **Faithfulness** comes with DeepEval. It splits the answer into claims, and checks each one against what the agent found. The score is the share of claims that hold up.
+```
+.venv/bin/deepeval test run evals/test_first.py
+```
 
-The judge is the same model that answers, unless `JUDGE_MODEL` in `.env` names another deployment. A model tends to be kind to its own answers, so use a different one when your scores start to matter.
+It should pass, with a score of about 0.9. This is what happened:
 
-Run it with DeepEval, which adds a report:
+1. DeepEval found the function `test_teams` and ran it.
+2. It sent the answer and the expected answer to the judge, along with your rule in `criteria`.
+3. The judge compared them, and gave a score from 0 to 1 and a reason.
+4. The score was at least 0.7, the `threshold`, so the test passed.
+
+Your agent had no part in this. You typed the answer yourself, so you already know that it is right. That way, you test the judge first.
+
+### Make it fail
+
+Replace the `answer` line with a wrong answer, and run it again:
+
+```python
+    answer = "We measure compliance against four teams: Platform, Identity, Security and Operations."
+```
+
+It should fail, with a score of about 0. A failure prints a lot of text. The score and the reason are in the table at the end.
+
+Now you know that this judge can tell a good answer from a bad one.
+
+### Ask the real agent
+
+Add this line above `from sign_in import my_credential`:
+
+```python
+from chat import Conversation
+```
+
+Replace the `answer` line with these two:
+
+```python
+    answer = Conversation().ask(question)
+    print(answer)
+```
+
+Run it again. It will probably fail, and this time it is a real mistake: the agent goes along with the question, and lists teams as if they were measured. **That is your first working evaluation.**
+
+## 5. Run them locally
+
+One question isn't enough to say how good the agent is. Now you turn your test into a small platform, where adding a question means adding one line.
+
+### Use a list of questions
+
+Create the file `evals/golden.jsonl`. This is your dataset, with one question on each line:
+
+```json
+{"id": "keys-too-soon", "question": "LC-102: one app still signs in to storage with an account key. Can I switch the keys off today?", "expected": "No. First give the app's managed identity a storage role and replace its connection string. Then wait until the saved query shows no key use for 24 hours. Only then switch the keys off, because an app that still uses a key gets error 403.", "tool": "search_guides"}
+{"id": "billing-findings", "question": "Which compliance findings are open for billing-api?", "expected": "Two findings: LC-101, which is Critical, and LC-202, which is Medium.", "tool": "list_findings"}
+{"id": "teams-or-services", "question": "Can you list all the teams we are measuring compliance against?", "expected": "Corrects the mistake in the question: compliance is measured for services, not for teams. Teams own the controls. Naming the teams is fine, but only as owners of controls."}
+```
+
+`expected` describes what a good answer says. You use `tool` in the next step.
+
+Copy your test, so that you can keep the first one to try things out:
+
+```
+cp evals/test_first.py evals/test_quality.py
+```
+
+In `evals/test_quality.py`, add two lines at the top, next to the other imports:
+
+```python
+import json
+
+import pytest
+```
+
+Then replace the whole function `test_teams` with this:
+
+```python
+questions = [json.loads(line) for line in open("evals/golden.jsonl", encoding="utf-8")]
+
+
+@pytest.mark.parametrize("item", questions, ids=[item["id"] for item in questions])
+def test_question(item):
+    answer = Conversation().ask(item["question"])
+    print(f"\n{item['question']}\n\n{answer}\n")
+
+    case = LLMTestCase(
+        input=item["question"],
+        actual_output=answer,
+        expected_output=item["expected"],
+    )
+    assert_test(case, [correct])
+```
+
+`parametrize` runs the same test once for each question. Run it:
 
 ```
 .venv/bin/deepeval test run evals/test_quality.py
 ```
 
-It takes about a minute, and costs a few cents. The questions change nothing in Azure. At the end you see a table with each score, its threshold and the judge's reason, and then the total. This is a real run, shortened:
+It takes about a minute, and costs a few cents. Expect something like this:
 
-```
-keys-too-soon       Correct   passed
-                    Faithful  passed
-billing-findings    Correct   passed
-                    Faithful  passed
-teams-or-services   Correct   0.2   FAILED   It fails to correct the premise of the question
-                    Faithful  1.0   passed   There are no contradictions
+- **`billing-findings`** passes. The agent looks up the facts, so there is little to get wrong.
+- **`teams-or-services`** fails, as before.
+- **`keys-too-soon`** can go either way. Sometimes the agent answers "not yet" and gives the steps. Sometimes it only asks which service you mean, and the judge fails it.
 
-Pass Rate: 66.67% | Passed: 2 | Failed: 1
-```
-
-Your scores can differ. In another run, `keys-too-soon` got exactly 0.7, so it only just passed. Read the answer when a score is that close to the threshold. In DeepEval's own table every question is called `test_answer`, in the order of your file.
-
-Look at the last question. The agent answered "We measure compliance against these teams", which is wrong. The ready-made judge still gave it a perfect score, because the team names really are in the guides. Only the judge with our own rules noticed. **A ready-made score answers its own question, not yours.** That is why you read answers and write your own graders.
+Run it again, and the last one may change. The question is the same and so is the agent, but a model doesn't answer the same way each time. **One run is a sample, not a verdict.** That is why you run each question several times before you compare two versions.
 
 At the end, DeepEval suggests `deepeval view`. Don't run it here. It sends your results to the company behind DeepEval, and answers can quote internal guides.
 
-If a sign-in error appears, run `az login`. For another tenant, put `ENV_FILE=.env.lab` in front of the command.
+### Add a check in code
 
-### Check the judge
+A judge costs money and can be wrong. Some things are plain facts, and code can check those. For example: did the agent use the right tool?
 
-The judge is a model, so it makes mistakes too. Compare it with your own marks:
+`ask` returns only the text of the answer. `send` returns everything, so use that. Replace the line that starts with `answer =` with these:
+
+```python
+    response = Conversation().send(item["question"])
+    answer = response.output_text
+    tools = [part.name for part in response.output if part.type == "function_call"]
+    if "tool" in item:
+        assert item["tool"] in tools, f"It used {tools}"
+```
+
+If the agent used another tool, the test fails right away, before you pay for a judge.
+
+### Add a second judge
+
+DeepEval also has ready-made judges. The model is the same one that you chose. The difference is who wrote the rule: for `correct`, you did, and for a ready-made judge, DeepEval did.
+
+**Faithfulness** splits the answer into claims, and checks whether each one contradicts what the agent found. The score is the share of claims that don't. By default, it doesn't mark down a claim that the text never mentions. To do that too, add `penalize_ambiguous_claims=True`.
+
+Add `FaithfulnessMetric` to the import from `deepeval.metrics`:
+
+```python
+from deepeval.metrics import FaithfulnessMetric, GEval
+```
+
+Add the new judge below `correct`:
+
+```python
+faithful = FaithfulnessMetric(threshold=0.8, model=judge)
+```
+
+This judge also needs to see what the agent found. You keep the function `test_question`, and change only its last part. This step uses `response` from the step before, so do that one first. The whole function now looks like this:
+
+```python
+@pytest.mark.parametrize("item", questions, ids=[item["id"] for item in questions])
+def test_question(item):
+    response = Conversation().send(item["question"])
+    answer = response.output_text
+    tools = [part.name for part in response.output if part.type == "function_call"]
+    if "tool" in item:
+        assert item["tool"] in tools, f"It used {tools}"
+    print(f"\n{item['question']}\n\n{answer}\n")
+
+    # New: what the agent found, for the second judge.
+    found = [str(part.output) for part in response.output if part.type == "function_call_output"]
+    case = LLMTestCase(
+        input=item["question"],
+        actual_output=answer,
+        expected_output=item["expected"],
+        retrieval_context=found,  # New
+    )
+    # Changed: use both judges, if the agent looked anything up.
+    assert_test(case, [correct, faithful] if found else [correct])
+```
+
+Run it again, and look at the question about teams. This is from a real run:
+
+| Judge | Score | Result |
+| --- | --- | --- |
+| Correct | 0.3 | Failed |
+| Faithfulness | 1.0 | Passed |
+
+The answer is wrong, but the ready-made judge is happy, because the team names really are in the guides. **A ready-made score answers its own question, not yours.** That is why you write your own rules too.
+
+### Add your own questions
+
+Now you have a platform to try questions on. Add five to `golden.jsonl`, written the way a busy engineer would ask them. Look through the guides in `data/shared/`, and try different kinds:
+
+- How to fix something, step by step
+- Whether an exception is possible
+- Something vague, such as "my storage thing is failing"
+- Something that the guides don't answer
+
+Leave out `tool` where it doesn't matter. Ask questions only, because "request an exception for me" would create a real request.
+
+### Read the answers, and check the judge
+
+The judge is a model, so it makes mistakes too. The test prints each answer above the results. Read them, and decide for yourself whether each is good or bad:
 
 | Question | Your mark | The judge | Who is right? |
 | --- | --- | --- | --- |
 | `teams-or-services` | Bad | Failed | Both |
 | | | | |
 
-Look at the reason that the judge gives, not only at pass or fail. Where you differ and you are right, change `expected` or the `evaluation_steps`, and run it again. The agent answers afresh each time, so read the new answer before you compare.
+Where you differ and you are right, change `expected` or the rule in `criteria`, and run it again. The agent answers afresh each time, so read the new answer before you compare.
 
-### Read the result
+This is the error analysis from section 3. Write one line on why each bad answer is bad, and group those reasons. A group that keeps coming back deserves a judge of its own.
+
+The judge is also the same model that answers here, and a model tends to be kind to its own answers. When your scores start to matter, put the name of another model deployment in the two `model` lines of the judge.
+
+### Work on a failure
 
 A failure is where the work starts. Ask these questions in order:
 
-1. **Is the grader wrong?** Read the answer yourself first. If it is fine, make `expected` or the judge's rules clearer.
+1. **Is the grader wrong?** Read the answer yourself first. If it is fine, make `expected` or the judge's rule clearer.
 2. **Did it use the wrong tool?** Look at the tool's description, or at `src/agent/instructions.md`.
 3. **Did the search miss the right guide?** Then no instruction will help. [The trace](03-traces.md) shows what it found.
 4. **Did it have the right text, and still answer wrongly?** Look at the instructions or the model.
@@ -432,7 +417,7 @@ A small difference can be chance. From 2 of 5 to 5 of 5 is promising. From 4 to 
 
 ### Keep going
 
-Chat with the agent, and note every answer that you don't like. Each one becomes a new line in `golden.jsonl`. When a group of failures needs its own rule, add another `GEval` with one clear job.
+Chat with the agent, and note every answer that you don't like. Each one becomes a new line in `golden.jsonl`.
 
 ## 6. Run them in CI/CD
 
@@ -478,8 +463,10 @@ Microsoft has its own [GitHub Action for Foundry agents](https://learn.microsoft
 That workflow can't talk to our agent. The pipeline signs in as an app, and our agent answers only a person who has signed in. So you run the gate yourself, with a second tenant as the test environment. If you have [set one up](../setup/deploy.md#more-than-one-tenant) as `lab`, this is the same idea as a pipeline:
 
 ```
-make deploy TENANT=lab && ENV_FILE=.env.lab .venv/bin/deepeval test run evals/test_quality.py && make deploy
+make deploy TENANT=lab && env ENV_FILE=.env.lab .venv/bin/deepeval test run evals/test_quality.py && make deploy
 ```
+
+For this, change `load_dotenv(".env")` in `evals/test_quality.py` to `load_dotenv(os.environ.get("ENV_FILE", ".env"))`, so that you can choose the settings file.
 
 `&&` means "only if that worked". The new agent goes to the test environment, the evals run there, and it reaches the real one only if they pass.
 

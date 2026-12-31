@@ -8,7 +8,6 @@ __pycache__/
 .DS_Store
 .claude/worktrees/
 infra/*.json
-evals/answers*.md
 
 # What DeepEval keeps from a run, answers included.
 .deepeval/
