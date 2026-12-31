@@ -11,7 +11,7 @@ The first four are about the agent itself: what it does, what it records and how
 | [1. Ask the agent](lab-guides/01-ask-the-agent.md) | How it answers from the guides, limited to what you may read | Built, runs in Azure. `make test` hasn't been confirmed yet |
 | [2. Findings, requests and approvals](lab-guides/02-findings-and-requests.md) | Tools that act, and approvals that the chat can't replace | Built, deployed in Azure. Only `list_findings` has been tried there. `run_saved_query`, `request_change` and `apply_change` haven't |
 | [3. Traces](lab-guides/03-traces.md) | Following every step of a conversation, under one ID | Built, not confirmed in Azure |
-| [4. Evaluations](lab-guides/04-evaluations.md) | Measuring how good the answers are, before a release and in live use | **Next.** The guide is ready, and you write the code as you follow it |
+| [4. Evaluations](lab-guides/04-evaluations.md) | Measuring how good the answers are, before a release and in live use | **Started.** Three questions run with two judges. Running them in CI/CD and continuously isn't set up |
 
 The others each cover a Microsoft product that secures or governs agents. None is started. **A lab gets its guide when you start it**, so that the guide follows from what you want to learn, and not from an old plan.
 
